@@ -256,6 +256,11 @@ html[data-theme='dark'] .preview-frame { border-color: rgba(255, 255, 255, 0.06)
 .export-price strong { font: 900 2.05rem/1 var(--sans); letter-spacing: -0.05em; margin-right: 4px; }
 .export-price span { color: var(--ink-2); font: 500 0.88rem/1.4 var(--sans); }
 .pay-status { font-size: 0.89rem; color: var(--ink-2); margin: 9px 0 0; max-width: 64ch; }
+.sample-trial { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; }
+.sample-trial > span { flex: 1 1 230px; font-size: 0.88rem; line-height: 1.5; color: var(--ink-2); }
+.sample-trial .button { min-height: 44px; }
+body.is-dragging .maker-controls { outline: 3px dashed var(--accent-text); outline-offset: 5px; }
+body.is-dragging .file-label { border-color: var(--accent-text); background: var(--mark); color: var(--accent-text); }
 .maker-notes { border-top: 1px solid var(--rule); margin-top: 36px; padding-top: 27px; max-width: 780px; }
 .maker-notes h2 { font-size: clamp(1.5rem, 2.6vw, 1.95rem); margin-bottom: 12px; }
 .maker-notes p { max-width: 69ch; color: var(--ink-2); }

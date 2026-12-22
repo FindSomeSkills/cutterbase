@@ -9,11 +9,11 @@ The owner asked for the look, glow and background of OCREF, recoloured for cooki
 ## Current status (2026-12-23, UTC early morning)
 
 - **Domain and mail:** `cutterbase.com` is registered at Hostinger to 2027-12-23 and delegated to Cloudflare. Apex and `www` are active; `www` and HTTP redirect to HTTPS apex. `hello@cutterbase.com` is a monitored forwarding inbox to the owner's verified address. Waffo's test verification email reached it; Cloudflare email obfuscation is off and the real mailto is in page HTML.
-- **Working software:** `/maker/` has three original samples and accepts a local closed SVG file or pasted SVG. The free preview uses ClipperLib inward offset and earcut to build a closed, consistently joined mesh; it reports the dimensions, wall, height, triangle count and watertightness. Open paths, multiple contours and collapsing wall settings are refused.
-- **Pricing:** dedicated `/pricing/`, `/terms/`, `/privacy/`, `/contact/` and `/success/` pages are live. $0 preview and $10 once per export. No account, credit, manual drawing offer, subscription or renewal. Checkout is hosted by Waffo Pancake as merchant of record.
-- **Waffo review: submitted and pending.** The final browser dashboard said `审核中` (“your business information has been submitted and is under review”). Waffo production SDK still reports `prodEnabled: false`. The test store is `STO_4bZ9TGG9ujltpcZx3pFirH`; active test product is `Cutterbase Maker - STL Export`, $10 USD, id `PROD_0wBMAzrLDX3peroHdsoZKM`.
-- **Live payments are not open.** Production `wrangler.toml` deliberately has `PAYMENT_MODE = "disabled"`, and the apex API reports disabled. The browser still generates and checks previews; the buy button is disabled and says checkout is not open yet. Do not claim the site is accepting real money.
-- **Only test revenue:** $0 real revenue, no customer orders and no payout. No real card was used.
+- **Working software:** `/maker/` has three original samples and accepts a local closed SVG file, drag-and-drop or pasted SVG. It reports dimensions, wall, height, triangle count and watertightness. Open, near-closed, self-crossing and collapsed outlines are refused. Each original sample can be downloaded as a real STL at the current settings for free slicer/printer testing; uploaded custom outlines need the paid export. Free samples are generated only from a fixed three-item allowlist.
+- **Pricing:** `/pricing/`, `/terms/`, `/privacy/`, `/contact/` and `/success/` are live. $0 preview plus free original sample STLs; $10 once per custom export. No account, credit, manual drawing offer, subscription or renewal. Checkout is hosted by Waffo Pancake as merchant of record.
+- **Waffo approved after audit:** production SDK reports `prodEnabled: true`. The $10 product was published to production, the production webhook `e7df9c59-6751-405c-9029-b580b39a42e0` targets `https://cutterbase.com/api/webhook/waffo` for `order.completed`, `refund.succeeded`, `chargeback.filed`, and the Pages encrypted key was replaced with the production key. Store `STO_4bZ9TGG9ujltpcZx3pFirH`, product `PROD_0wBMAzrLDX3peroHdsoZKM`.
+- **Live payments configured:** `WAFFO_ENVIRONMENT=prod`, `PAYMENT_MODE=live`, `PAYMENT_COPY_READY=true`; apex `/api/config` returns live/available. A fresh browser opened a real production checkout showing `Cutterbase Maker - STL Export`, $10.00 and no Test Mode banner. It was left unpaid; **$0 real revenue and no customer order exist yet**. No real card was submitted or charged.
+- **Remaining risk:** authoritative order state still uses KV. Concurrency cannot be atomic; move to a transactional store before scale. See the audit residual limits.
 
 ## Waffo sandbox proof (not production, not revenue)
 
@@ -26,9 +26,9 @@ The owner asked for the look, glow and background of OCREF, recoloured for cooki
 
 The test order and refund are **not** sales. The old manual-pilot test order visible in sandbox history predates the owner's pivot and is not a current product.
 
-## Activation after Waffo approves
+## Activation record (completed after Waffo approved)
 
-Waffo says reviews usually take 1–3 business days. Approval is external; do not bypass it by setting `PAYMENT_MODE=live` while `prodEnabled` is false.
+Waffo approved on 2026-12-23. The following steps were executed and read back; keep them as the runbook for future credential rotation or rollback.
 
 After approval and receipt of the production API key:
 

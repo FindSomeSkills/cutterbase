@@ -1,6 +1,7 @@
 // Deterministic geometry checks: closed manifold, exact dimensions, binary STL round-trip and useful errors.
 import assert from 'node:assert/strict';
 import { buildCutterMesh, meshToBinarySTL, inspectBinarySTL, sampleOutline, GeometryError } from '../src/lib/geometry.js';
+import { onRequestGet as downloadSample } from '../functions/api/sample.js';
 
 for (const kind of ['star', 'heart', 'round']) {
   const mesh = buildCutterMesh(sampleOutline(kind), { width: 80, thickness: 1.2, height: 12 });
@@ -54,4 +55,11 @@ for (const kind of ['star','heart','round']) {
     assert.ok(area2 > 1e-12, 'quantized STL triangle must have positive area');
   }
 }
-console.log('Geometry checks passed: strict self-intersection, aspect/extreme-number rejection, quantized STL area, range checks and monotonic material use.');
+for (const kind of ['heart','star','round']) {
+  const response = await downloadSample({ request: new Request(`https://cutterbase.com/api/sample?kind=${kind}&width=90&thickness=1.4&height=15`) });
+  assert.equal(response.status, 200); assert.equal(response.headers.get('content-type'), 'model/stl'); assert.match(response.headers.get('content-disposition'), new RegExp(`cutterbase-sample-${kind}-90mm-1.4wall-15high\\.stl`));
+  const info = inspectBinarySTL(new Uint8Array(await response.arrayBuffer())); assert.ok(Math.abs(info.max[0]-info.min[0]-90) < .001); assert.ok(Math.abs(info.max[2]-info.min[2]-15) < .001);
+}
+assert.equal((await downloadSample({ request: new Request('https://cutterbase.com/api/sample?kind=my-upload') })).status, 400);
+assert.equal((await downloadSample({ request: new Request('https://cutterbase.com/api/sample?kind=heart&width=10') })).status, 422);
+console.log('Geometry checks passed: strict self-intersection, aspect/extreme-number rejection, quantized STL area, free sample STL downloads, range checks and monotonic material use.');

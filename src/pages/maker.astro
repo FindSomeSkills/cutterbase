@@ -19,7 +19,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
             <button type="button" class="sample" data-sample="star" aria-pressed="false">Star</button>
             <button type="button" class="sample" data-sample="round" aria-pressed="false">Round</button>
           </div>
-          <label class="file-label" for="svg-file">Choose SVG file</label>
+          <label class="file-label" for="svg-file">Choose SVG file or drop it here</label>
           <input id="svg-file" class="file-input" type="file" accept=".svg,image/svg+xml" />
           <details class="paste-box">
             <summary>Paste SVG source instead</summary>
@@ -70,6 +70,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
           <p class="export-price"><strong>$10</strong> one-time <span>· one design, one setting set</span></p>
           <button class="button" id="buy-button" type="button" disabled>Pay &amp; download STL</button>
           <p id="pay-status" class="pay-status" role="status">A valid preview is needed first.</p>
+          <p class="sample-trial"><a class="button button-small button-secondary" id="sample-download" href="/api/sample?kind=heart&amp;width=80&amp;thickness=1.2&amp;height=12" download hidden>Download this sample STL free</a><span>Original samples are free to slice and test. Your own uploaded outline needs the $10 export.</span></p>
         </div>
       </div>
     </div>
@@ -99,18 +100,30 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
   const output = document.getElementById('maker-output');
   const announcement = document.getElementById('update-announcement');
   const generateButton = document.getElementById('generate-button');
+  const sampleDownload = document.getElementById('sample-download');
   const numberInput = id => document.getElementById(id);
-  const state = { outline: null, source: 'original heart sample', previewOk: false, paymentMode: null, paymentAvailable: false, checkoutPending: false };
+  const state = { outline: null, source: 'original heart sample', sampleKind: 'heart', previewOk: false, paymentMode: null, paymentAvailable: false, checkoutPending: false };
   let updateTimer = 0;
 
   function readOptions() { return { width: Number(numberInput('finish-width').value), thickness: Number(numberInput('wall-thickness').value), height: Number(numberInput('cutter-height').value) }; }
   function showError(message) { errorBox.textContent = message; errorBox.hidden = false; }
   function clearError() { errorBox.hidden = true; errorBox.textContent = ''; }
   function setStatus(text) { meshStatus.textContent = text; }
+  function updateSampleLink() {
+    const available = state.previewOk && Boolean(state.sampleKind);
+    sampleDownload.hidden = !available;
+    if (available) {
+      const options = readOptions();
+      const query = new URLSearchParams({ kind: state.sampleKind, width: String(options.width), thickness: String(options.thickness), height: String(options.height) });
+      sampleDownload.href = '/api/sample?' + query.toString();
+      sampleDownload.textContent = `Download this ${state.sampleKind} sample STL free`;
+    }
+  }
   function setBuyState() {
     const canBuy = state.previewOk && !state.checkoutPending && ['test', 'live'].includes(state.paymentMode) && state.paymentAvailable;
     buy.disabled = !canBuy;
     buy.textContent = state.checkoutPending ? 'Opening secure checkout…' : 'Pay & download STL';
+    updateSampleLink();
     if (state.checkoutPending) { payStatus.textContent = 'Creating a secure Waffo checkout for this exact design.'; return; }
     if (!state.previewOk) payStatus.textContent = 'Generate a valid preview first. You can try it free.';
     else if (state.paymentMode === 'live' && state.paymentAvailable) payStatus.textContent = 'Secure checkout by Waffo. After payment, your STL downloads from the confirmed order page.';
@@ -196,12 +209,14 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     clearError();
     state.outline = outline;
     state.source = label;
+    state.sampleKind = sampleKind;
     setSampleSelection(sampleKind);
     sourceName.textContent = 'Loaded: ' + label;
     generate(feedback);
   }
   function outlineProblem(error) {
     state.outline = null; state.previewOk = false; state.source = '';
+    state.sampleKind = null;
     setSampleSelection(null);
     preview.replaceChildren();
     preview.removeAttribute('data-rings');
@@ -223,14 +238,24 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     });
   }
   form.addEventListener('submit', event => { event.preventDefault(); generate(true); });
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
+  async function loadFile(file) {
     if (!file) return;
     try {
       if (file.size > 500000) throw new OutlineError('SVG_TOO_LARGE', 'That SVG is over 500 KB. Use a simple outline file.');
       useOutline(parseSvgOutline(await file.text()), file.name, true, null);
     } catch (error) { outlineProblem(error); }
     finally { fileInput.value = ''; }
+  }
+  fileInput.addEventListener('change', () => loadFile(fileInput.files?.[0]));
+  let dragDepth = 0;
+  const hasFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+  window.addEventListener('dragenter', event => { if (!hasFiles(event)) return; event.preventDefault(); dragDepth++; document.body.classList.add('is-dragging'); });
+  window.addEventListener('dragover', event => { if (!hasFiles(event)) return; event.preventDefault(); event.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('dragleave', event => { if (!hasFiles(event)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('is-dragging'); });
+  window.addEventListener('drop', event => {
+    if (!hasFiles(event)) return;
+    event.preventDefault(); dragDepth = 0; document.body.classList.remove('is-dragging');
+    loadFile(event.dataTransfer.files?.[0]);
   });
   document.getElementById('read-svg-text').addEventListener('click', () => {
     fileInput.value = '';

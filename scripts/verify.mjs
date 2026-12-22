@@ -114,10 +114,12 @@ yes('No-JavaScript landing content is complete');
   await page.locator('[data-sample="star"]').click();
   await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('star'));
   if ((await page.locator('[data-sample="star"]').getAttribute('aria-pressed')) !== 'true') no('Sample selection state', 'star not pressed');
+  if (!(await page.locator('#sample-download').isVisible()) || !(await page.locator('#sample-download').getAttribute('href')).includes('kind=star')) no('Free sample download link', 'star sample link missing');
   await page.locator('#finish-width').fill('60');
   await page.locator('#generate-button').click();
   await page.waitForFunction(() => document.querySelector('#stat-size')?.textContent.startsWith('60.0'));
   if ((await page.locator('#generate-button').innerText()) !== 'Preview updated') no('Visible generate feedback', 'button did not confirm update');
+  if (!(await page.locator('#sample-download').getAttribute('href')).includes('width=60')) no('Sample download follows settings', await page.locator('#sample-download').getAttribute('href'));
   const previewPath = await page.locator('#preview-svg path.cutter-shape').getAttribute('d');
   if (!previewPath || previewPath.length < 50) no('Maker drawing', 'No ring path rendered for star');
   // Load a real external-style SVG triangle through the browser file API.
@@ -126,6 +128,10 @@ yes('No-JavaScript landing content is complete');
   await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('triangle.svg'));
   await page.waitForFunction(() => document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
   if (await page.locator('[data-sample][aria-pressed="true"]').count()) no('Custom file selection state', 'sample button still pressed');
+  if (await page.locator('#sample-download').isVisible()) no('Paid custom file must not offer a free download', 'sample link visible for custom SVG');
+  // Dropping one SVG anywhere on the page uses the same parser without uploading it.
+  await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" rx="8"/></svg>'], 'dropped.svg', { type: 'image/svg+xml' })); window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('dropped.svg'));
   // An open path must be refused rather than sold.
   await page.locator('#svg-file').setInputFiles({ name: 'open.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 L90 10 L90 90" fill="none" stroke="black"/></svg>') });
   await page.waitForFunction(() => document.querySelector('#mesh-status')?.textContent === 'Needs attention');
@@ -134,6 +140,7 @@ yes('No-JavaScript landing content is complete');
   if (!(await page.locator('#buy-button').isDisabled())) no('Invalid preview must disable buying', 'buy button enabled after error');
   if ((await page.locator('#source-name').innerText()) !== 'No valid outline loaded') no('Error source state', await page.locator('#source-name').innerText());
   if ((await page.locator('#preview-svg').getAttribute('data-rings')) !== null) no('Error preview state', 'stale rings remain');
+  if (await page.locator('#sample-download').isVisible()) no('Invalid outline must hide sample download', 'sample link still visible');
   if ((await page.evaluate(() => document.activeElement?.id)) !== 'form-error') no('Error focus', await page.evaluate(() => document.activeElement?.id));
   // A path that misses closure by a fraction still must not be silently repaired.
   await page.locator('#svg-file').setInputFiles({ name: 'almost-closed.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 H90 V90 H10 V10.4"/></svg>') });
