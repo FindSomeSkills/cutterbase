@@ -4,7 +4,7 @@ Live at https://cutterbase.com/. Cutterbase is a browser cookie cutter maker: on
 
 **External review:** after four rounds of challenge between 哥飞AI and 哥飞SEO, both final capability votes are YES for one $10 payment delivering the corresponding STL. Both still vote NO on recommending an unknown buyer immediately and NO on mature stable operations because a real-card, taxed, production-payment E2E and several post-launch operations remain unverified. Full transcript summary and dissent: [EXTERNAL-REVIEW-2026-12-23.md](EXTERNAL-REVIEW-2026-12-23.md).
 
-**Operating records (2026-12-23):** [OPERATIONS-LOG.md](OPERATIONS-LOG.md) is the current T0/D14/D28 baseline and indexation/GSC/Bing ledger. [GEO-BASELINE-2026-12-23.md](GEO-BASELINE-2026-12-23.md) records the logged-out and signed-in ChatGPT questions, sources and limits. The earlier handoff is a historical snapshot of the pre-indexing state.
+**Operating records (2026-12-23):** [OPERATIONS-LOG.md](OPERATIONS-LOG.md) is the current T0/D14/D28 baseline and indexation/GSC/Bing ledger. [OPERATIONS-DAILY.md](OPERATIONS-DAILY.md) collects the automated daily health readings. [GEO-BASELINE-2026-12-23.md](GEO-BASELINE-2026-12-23.md) records the logged-out and signed-in ChatGPT questions, sources and limits. The earlier handoff is a historical snapshot of the pre-indexing state.
 
 ## Visual direction
 

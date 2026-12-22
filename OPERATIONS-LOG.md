@@ -92,3 +92,14 @@ T0 固定的公开 TDH（题目、描述、H1、canonical 全部存在 `t0/summa
 3. 真实打印照片/打印记录；现有水密检查仅是几何检查，不能写“已经实物验证”。
 4. GSC “请求编入索引”三次临时错误，改日再试；先复读 URL Inspection，不当天反复点击。等待 Google/Bing 对当前新页面实际抓取、收录、曝光；sitemap 发现 6 不是收录 6。
 5. D7=2026-12-30 回读外链 referral 与 GEO；D14=2027-01-06、D28=2027-01-20 回填搜索基线。下一日外链从台账选一个仍符合免费且相关规则的动作，不复用群发文案。
+
+## 自动化任务
+
+用户于 2026-12-23 明确要求把日常运维写成自动化任务，要求参考 tool-site-build 的发布闸门、新站窗口、外链与数据纪律。两个任务都存于 DSH 全局 schedule store，首次运行 2026-12-24，状态 active，循环到用户主动停用；各用独立新会话 `new_once`。执行结果由每日任务追加到 [OPERATIONS-DAILY.md](OPERATIONS-DAILY.md)，外链动作写回 `~/.dsh/skills/tool-site-seo/references/cutterbase-backlinks.md`。
+
+| 任务 ID | 每日时间 CST | 做什么 | 边界 |
+| --- | --- | --- | --- |
+| `schedule-07adbb4c-7c8c-4d38-b7a7-2299a68c7baf` · Cutterbase 每日运维巡检与 T0/D14/D28 跟踪 | 09:20 | 先跑 doctor、读规则和台账；跑 `scripts/check-live.mjs` 实测 config/六页 meta/headers/robots/sitemap；读取 GSC 与 Bing 当前状态、效果和 URL 检查；与上一成功读数对照；按 D14/D28 口径记录；周一加做周复盘 | 只读站与后台，不改代码/价格/支付设置/DNS/凭据，不提交真实付款，不点扣费，不把 processing/discovered 写成 indexed，不因小样本改 TDH/批量加页 |
+| `schedule-af8db195-9118-4456-ac77-c2ec7063e952` · Cutterbase 每日免费外链与分发一动作 | 10:20 | 先核 production config live 与公开页可索引；读外链 playbook、Reddit 规则、本项目台账；每天最多一个真实相关免费动作，发后回读公开状态与链接/nofollow/canonical，更新台账及 7/28 天 pending 日期 | 不买链/不付费/不群发/不伪造；只用已授权账号，不新注册；Reddit karma<200 禁任何 URL；配置不 live 或页面异常即停推广并记 blocker；不改站 |
+
+每次定时执行前仍先跑 `dsh-profile-doctor` 并读当前 `OPERATIONS-LOG.md`/`OPERATIONS-DAILY.md`，因为生产状态、权限和平台规则会变；本表是任务配置的记录，不替代每日真实回读。
