@@ -13,7 +13,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#f3eee3" />
+    <meta name="theme-color" content="#fcfbf8" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
@@ -42,10 +42,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="container header-row">
-        <a class="brand" href="/" aria-label="Cutterbase home">
-          <span class="brand-mark" aria-hidden="true"><span></span></span>
-          <span>Cutterbase</span>
-        </a>
+        <a class="brand" href="/" aria-label="Cutterbase home"><span class="brand-mark" aria-hidden="true"></span><span>Cutterbase</span></a>
         <nav class="site-nav" aria-label="Primary navigation">
           <a href="/#pilot">Pilot</a>
           <a href="/#how">How it works</a>
@@ -58,20 +55,13 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="container footer-grid">
-        <div>
-          <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Cutterbase</span></a>
-          <p class="footer-note">A workbench for cookie cutter orders. Starting as a manual pilot, one file at a time.</p>
-        </div>
+      <div class="container footer-row">
+        <p><strong>Cutterbase</strong> · {ORDERING_OPEN ? 'A small manual pilot for custom cookie cutter sellers.' : 'A pre-launch manual pilot. No ordering is connected on this site yet.'}</p>
         <div class="footer-links">
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Pilot terms</a>
           <a href="/contact/">Contact</a>
         </div>
-      </div>
-      <div class="container footer-bottom">
-        {ORDERING_OPEN ? <p>Manual pilot in progress. The browser workbench is not open yet.</p> : <p>Pre-launch pilot. The browser workbench is not open yet, and this site is not accepting payments.</p>}
-        <p>© 2026 Cutterbase</p>
       </div>
     </footer>
     <script is:inline>

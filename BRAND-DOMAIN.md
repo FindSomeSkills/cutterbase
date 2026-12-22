@@ -48,14 +48,21 @@ RDAP是注册局记录，不代替商标清关、注册商溢价与实时可用�
 
 ## 品牌语言与视觉
 
-品牌人格：**工坊老板，不是AI营销员。** 说具体动作、交期、价格和边界。短句，冷静，有一点手作的实用感。不用感叹号、“AI magic”“instant”“unlimited”“all-in-one”，不靠卡通蜜蜂或拟人吉祥物。品牌名的“base”视觉可借裁切垫的网格、加工台、角上的对位线；不要画通用3D立方体或卡通曲奇。
+品牌人格：**工坊老板，不是AI营销员。** 说具体动作、交期、价格和边界。短句，冷静，有一点手作的实用感。不用感叹号、“AI magic”“instant”“unlimited”“all-in-one”，不靠卡通蜜蜂或拟人吉祥物。`base` 可以说明为工作台/起点，但不要为了解释名字反复写口号。
 
-暂定视觉方向（供Gate0落地页，未做最终UI设计）：
+**2026-12-23负责人反馈后已撤掉的初版视觉：** 暖米色纸底、切模橙、巨大Bahnschrift标题、自绘深绿“工程蓝图”概念图、成对框线和成排卖点卡，被判“一眼AI”。这些不再用于Cutterbase。
 
-- 暖纸白底、炭黑字，一处克制的切模橙作操作色；避免烘焙奶油粉、亮砂糖、紫色渐变。
-- 字体用清晰的无衬线，字重有层次，不用圆胖子体伪装可爱。
-- Logo先用`Cutterbase`字标，可尝试把首字母的开口做成cutter轮廓/压线；不借用Cricut、Etsy、Bambu、Cookiecad或其它竞品的字形、图标与配色。
-- 首屏留大块预览/工序图位置，少卡片、少装饰。真实样例出来前用自己原创几何图形和已获授权素材，不用他人的饼干成品照。
+现在的Gate 0视觉方向（已实现在https://cutterbase-pilot.pages.dev/）：
+
+- 接近白色的简单底、黑/深灰文字、蓝色链接、细灰分隔线；深色只作为可切换模式。不要奶油米色、橙紫渐变、突出的大型装饰色。
+- 正文用普通系统无衬线，标题用有衬线Georgia但克制在约2.3–3.8rem；不用巨型营销字、全大写眉标、编号“01/02/03”式装饰排版占满每段。
+- 第一人称像给潜在卖家写的一封说明信。首屏直接说“I'll turn one customer drawing into a cutter file for $10”，下面说明没有现成软件、目前手工做。不能再写“手工匠人赋能未来”这类品牌大话。
+- 不放自绘3D/蓝图插画假装产品截图，不放假logo墙、假数据、倒计时、星级。真实样例出来前宁可不放图。
+- Logo暂时只是小号纯文字Cutterbase配一个小框架记号；图标用黑/白/蓝色，不抢视觉。
+- 价格和流程像普通价目表/说明文，不像卖课落地页：左栏简短小标题、右栏具体文字，保留足够留白但不做重复卡片。页面总长度短，首屏能读完主要承诺。
+- 不用每节都重复同样结构、不要再出现“What this is / Not what this is”成对卡片陈词滥调；用自然的小节和一段实话即可。
+
+这次教训：honest pilot不等于“把honest写在一个高设计感宣传页上”。用户要的是看得见人的工作方式：普通字、直白话、少装饰、可核价格。设计不能比生意更精致。
 
 ## 口吻三条
 
@@ -65,33 +72,29 @@ RDAP是注册局记录，不代替商标清关、注册商溢价与实时可用�
 
 ## Gate0可用的英文文案
 
-以下为人工试点真实卖法的候选文案，不发布到网站前仍需确认实际交付能力、支付条款与退款操作。
-
-**Eyebrow**
-
-> Manual pilot — the browser workbench is still being built.
+当前已上线预览（非最终生产域名）的文案骨架：
 
 **H1**
 
-> Custom cookie cutter files, prepared by hand.
+> I'll turn one customer drawing into a cutter file for $10
 
 **Subhead**
 
-> Send one design you have the rights to use and the size you need. I redraw the outline myself, confirm it with you, and deliver a test cutter STL for $10. You can also hold a $12 founding-seller credit toward the workbench when it opens. It is refundable.
+> I'm building Cutterbase, a browser workbench for people who sell custom cookie cutters. The software isn't ready yet. Until it is, I'm preparing a few files by hand.
 
 **Primary button**
 
-> Order a $10 pilot file
+> See what the $10 includes
 
 **Secondary button**
 
-> Reserve the $12 founding credit
+> Founding credit opens soon（没有真实收款链接时只显示这个不可点状态）
 
 **一句去歧义品牌语**
 
 > Cutterbase — the workbench for cookie cutter orders, not machine parts.
 
-“not machine parts”是给Cutterbase撞五金零件用的内部定位；上线时可在首屏用更自然的完整句子表达，不必生硬否定。
+首屏直接用完整品类“custom cookie cutters”钉住语境，不需要写生硬的“not machine parts”。
 
 **Slogan候选**
 

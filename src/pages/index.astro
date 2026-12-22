@@ -2,184 +2,102 @@
 import Pilot from '../layouts/Pilot.astro';
 import { SITE, ORDERING_OPEN } from '../lib/pilot.mjs';
 
-const title = 'Cutterbase | Custom cookie cutter files, prepared by hand';
-const description = 'A manual pilot for custom cookie cutter sellers: one design you have rights to use, an outline prepared by hand for $10, and a refundable $12 founding-seller credit toward the planned browser workbench.';
+const title = 'Cutterbase — custom cookie cutter files, prepared by hand';
+const description = 'A small manual pilot for custom cookie cutter sellers. Send one design you have rights to use; I prepare the outline by hand and deliver a test cutter STL for $10.';
 ---
 <Pilot {title} {description} path="/">
-  <section class="hero container" aria-labelledby="hero-title">
-    <div class="hero-grid">
-      <div>
-        <p class="eyebrow">Manual pilot · For cookie cutter sellers</p>
-        <h1 id="hero-title">Custom cookie cutter files, prepared by hand</h1>
-        <p class="lede">Cutterbase is being built as a workbench for sellers who take custom cookie cutter orders. The browser tool is not open yet. First, I am taking a small number of files by hand.</p>
-        <div class="hero-actions">
-          <a class="button" href="#pilot">See the two pilot options</a>
-          <a class="text-link" href="#how">How the hand pilot works</a>
-        </div>
-        <div class="hero-meta" aria-label="Pilot facts">
-          <span><b>$10</b> one manual file</span>
-          <span><b>$12</b> refundable credit</span>
-          <span><b>No</b> self-serve tool yet</span>
-        </div>
-      </div>
-      <div class="bench-frame">
-        <svg viewBox="0 0 560 450" role="img" aria-label="Concept drawing of a cutter outline on a drafting grid with three nested profiles and dimensions">
-          <defs>
-            <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
-              <path d="M28 0H0V28" fill="none" stroke="#8ab4a9" stroke-width="0.8" opacity="0.24"/>
-            </pattern>
-            <clipPath id="sheet"><rect x="1" y="1" width="558" height="448" rx="4"/></clipPath>
-          </defs>
-          <rect width="560" height="450" rx="5" fill="#123e39"/>
-          <rect width="560" height="450" rx="5" fill="url(#grid)"/>
-          <g clip-path="url(#sheet)" opacity="0.95">
-            <path d="M0 401H560" stroke="#9fc4b8" stroke-width="1" opacity="0.45"/>
-            <path d="M35 0V450" stroke="#9fc4b8" stroke-width="1" opacity="0.3"/>
-            <path d="M521 0V450" stroke="#9fc4b8" stroke-width="1" opacity="0.3"/>
-            <text x="37" y="41" fill="#d6e7df" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="1.8">PILOT WORKSHEET / PROFILE STUDY 01</text>
-            <text x="523" y="41" text-anchor="end" fill="#f0a680" font-family="ui-monospace, Consolas, monospace" font-size="11" letter-spacing="1.2">CONCEPT DRAWING</text>
+  {!ORDERING_OPEN && <div class="preview-flag"><div class="container"><p>Preview note: ordering is not connected yet. The order buttons are disabled until checkout is actually tested.</p></div></div>}
+  <section class="hero container" aria-labelledby="page-title">
+    <h1 id="page-title">I'll turn one customer drawing into a cutter file for $10</h1>
+    <p class="standfirst">I'm building Cutterbase, a browser workbench for people who sell custom cookie cutters. The software isn't ready yet. Until it is, I'm preparing a few files by hand.</p>
+    <p class="plain">Send a design you have the rights to use and tell me the finished width you need. If it's a job I can take on, I'll redraw the outline, check it with you and send a test cutter STL for your slicer.</p>
+    <div class="hero-actions">
+      <a class="button" href="#pilot">See what the $10 includes</a>
+      <a class="button-link" href="#how">What happens after you write</a>
+    </div>
+    <p class="hero-facts">Manual service · one design · no account, no subscription</p>
+  </section>
 
-            <g transform="translate(280 238) scale(.82) translate(-280 -245)" fill="none" stroke-linejoin="round" stroke-linecap="round">
-              <path d="M280 98 C318 98 335 133 367 150 C406 170 426 201 417 238 C407 280 370 294 367 333 C363 376 339 407 300 400 C267 394 255 358 216 344 C173 329 131 331 120 293 C108 251 143 223 159 191 C174 161 169 124 201 107 C226 94 252 98 280 98 Z" stroke="#fff4df" stroke-width="2" stroke-dasharray="6 8" opacity="0.9"/>
-              <path d="M280 67 C326 66 353 110 389 128 C434 151 461 189 449 238 C438 286 396 303 394 342 C392 391 361 439 314 422 C280 410 266 388 229 368 C182 343 112 356 90 301 C70 250 114 219 135 180 C151 147 148 106 182 82 C211 62 245 66 280 67 Z" stroke="#ff9a71" stroke-width="14"/>
-              <path d="M280 116 C306 116 322 142 349 160 C377 178 390 204 381 237 C372 272 343 288 342 325 C340 359 326 384 298 378 C271 371 255 342 225 326 C189 309 155 310 146 283 C137 250 166 223 182 196 C197 168 199 134 225 121 C242 113 262 115 280 116 Z" stroke="#f8dec2" stroke-width="1.2" opacity="0.65"/>
-            </g>
-
-            <g stroke="#d3e6dd" stroke-width="1.2" opacity="0.8">
-              <path d="M70 291V106M63 106H77M70 190H101"/>
-              <path d="M329 434V412M329 420H105M329 434V448M70 448V434"/>
-            </g>
-            <g fill="#e6f1e9" font-family="ui-monospace, Consolas, monospace" font-size="12">
-              <rect x="24" y="155" width="96" height="18" fill="#123e39"/>
-              <text x="29" y="168">OUTER WALL</text>
-              <text x="338" y="427">WORKING SIZE  /  mm</text>
-            </g>
-            <g transform="translate(39 420)">
-              <rect x="0" y="-10" width="10" height="10" fill="#ff9a71"/>
-              <text x="18" y="0" fill="#e6f1e9" font-family="ui-monospace, Consolas, monospace" font-size="11">CUTTER PROFILE</text>
-              <rect x="165" y="-10" width="10" height="10" fill="none" stroke="#fff4df" stroke-dasharray="2 2"/>
-              <text x="183" y="0" fill="#e6f1e9" font-family="ui-monospace, Consolas, monospace" font-size="11">SOURCE OUTLINE</text>
-            </g>
-            <path d="M30 72H78M30 72V94" stroke="#f0a680" stroke-width="3" fill="none"/>
-            <path d="M530 72H482M530 72V94" stroke="#f0a680" stroke-width="3" fill="none"/>
-          </g>
-        </svg>
+  <section class="section" id="pilot" aria-labelledby="pilot-title" data-commerce-state={ORDERING_OPEN ? 'open' : 'closed'}>
+    <div class="container">
+      <p class="section-label">Pilot options</p>
+      <div class="section-body">
+        <h2 id="pilot-title">Two ways to work with me now</h2>
+        <p class="section-intro">One is a real file job. The other is a refundable deposit toward the tool I'm still building. Neither button charges a recurring subscription.</p>
+        <article class="offer" aria-labelledby="offer-file">
+          <div class="offer-head"><h3 id="offer-file">One cutter file, prepared by hand</h3><div class="price">$10 <small>one file</small></div></div>
+          <p>This is a manual service. I look after one artwork from your customer, prepare its cutter outline and send it back as a test STL.</p>
+          <ul class="plain-list">
+            <li>One drawing, name or logo that you own or are permitted to use.</li>
+            <li>One finished size in millimetres, agreed before I start.</li>
+            <li>An outline check with you before delivery.</li>
+            <li>If I can't make a usable file for the job we agreed, you don't pay.</li>
+          </ul>
+          <div class="cta-row">
+            {SITE.pilotUrl ? <a class="button" href={SITE.pilotUrl} rel="noopener">Order the $10 pilot file</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="pilot">Ordering opens soon</span>}
+          </div>
+          <p class="fine">No upload form on this page yet. I'll confirm the scope, delivery window and how to send the artwork before you pay.</p>
+        </article>
+        <article class="offer" aria-labelledby="offer-credit">
+          <div class="offer-head"><h3 id="offer-credit">Founding seller credit</h3><div class="price">$12 <small>refundable</small></div></div>
+          <p>If you'd like to back the workbench, you can reserve $12 of credit toward its first paid plan. This is not a working subscription, and it does not buy software access today.</p>
+          <ul class="plain-list">
+            <li>One-time reservation, not recurring billing.</li>
+            <li>I'm giving a $10 manual pilot my attention first; the browser tool comes after that.</li>
+            <li>You can ask for an unused credit to be refunded, including if the paid plan never opens.</li>
+          </ul>
+          <div class="cta-row">
+            {SITE.creditUrl ? <a class="button" href={SITE.creditUrl} rel="noopener">Reserve the founding seller credit</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="credit">Founding credit opens soon</span>}
+          </div>
+          <p class="fine">Please choose this only if you want to support an early, unfinished tool.</p>
+        </article>
       </div>
     </div>
   </section>
 
-  <div class="strip" aria-label="Pilot summary">
-    <div class="container strip-grid">
-      <div class="strip-item"><strong>One file at a time</strong><span>Every pilot is reviewed and prepared by hand.</span></div>
-      <div class="strip-item"><strong>No subscription today</strong><span>The workbench is planned, not switched on.</span></div>
-      <div class="strip-item"><strong>Your rights stay yours</strong><span>Send only artwork you are allowed to use.</span></div>
-    </div>
-  </div>
-
-  <section class="section container" id="pilot" aria-labelledby="pilot-title" data-commerce-state={ORDERING_OPEN ? 'open' : 'closed'}>
-    <div class="section-head">
-      <div>
-        <p class="eyebrow">Start with one order</p>
-        <h2 id="pilot-title">Two ways to start small</h2>
+  <section class="section" id="how" aria-labelledby="how-title">
+    <div class="container">
+      <p class="section-label">How it works</p>
+      <div class="section-body">
+        <h2 id="how-title">It starts with a real order</h2>
+        <p class="section-intro">There's no instant quote or automated tracing here. Every pilot is read and prepared by hand, which is why the number I take on is small.</p>
+        <ol class="workflow">
+          <li><strong>You tell me about the job.</strong><p>The artwork, the size you need in millimetres, and what it's for. You don't need to send the file yet; ask first if you're unsure whether you own the rights.</p></li>
+          <li><strong>I look at it and reply.</strong><p>Some designs are not a good fit for hand tracing. If so, I'll tell you before any money changes hands.</p></li>
+          <li><strong>We agree the outline.</strong><p>I redraw it and show you the shape and size for confirmation. If it isn't right, tell me then; I'll fix what I can before delivery.</p></li>
+          <li><strong>You test the STL.</strong><p>After paying $10, you get the test cutter file to open in your own slicer and try with your own equipment.</p></li>
+        </ol>
+        <p class="aside-note">Selling sets in several sizes, or a cutter paired with a stamp? Mention that in your message. Those are the jobs I'm designing the future tool around.</p>
       </div>
-      <p>The first product is a service, not software. The second is a refundable place in line for the seller workbench described below.</p>
-    </div>
-    <div class="offers">
-      <article class="offer offer-primary" aria-labelledby="offer-file">
-        <div class="offer-top">
-          <p class="offer-label">Manual pilot</p>
-          <div class="price">$10<small>one file</small></div>
-        </div>
-        <h3 id="offer-file">A test cutter file, prepared by hand</h3>
-        <p class="offer-summary">For one custom design you have the right to use. I confirm the outline and prepare a test cutter STL for the size we agree on.</p>
-        <ul class="ticks">
-          <li>One artwork reviewed before any charge</li>
-          <li>Outline confirmed with you before delivery</li>
-          <li>One test cutter STL, in millimetres</li>
-          <li>If I cannot make a usable file, you do not pay</li>
-        </ul>
-        <footer>
-          {SITE.pilotUrl ? <a class="button" href={SITE.pilotUrl} rel="noopener">Order a $10 pilot file</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="pilot">Ordering opens soon</span>}
-          <p class="fine">No automated upload or instant quote on this site yet.</p>
-        </footer>
-      </article>
-      <article class="offer offer-secondary" aria-labelledby="offer-credit">
-        <div class="offer-top">
-          <p class="offer-label">Founding seller credit</p>
-          <div class="price">$12<small>refundable</small></div>
-        </div>
-        <h3 id="offer-credit">Help bring the workbench to life</h3>
-        <p class="offer-summary">Hold a refundable $12 credit toward the first paid Cutterbase plan when it opens. This is not a working subscription.</p>
-        <ul class="ticks">
-          <li>For sellers who regularly handle custom orders</li>
-          <li>Credit is used only when a paid plan exists</li>
-          <li>Fully refundable while the credit is unused</li>
-          <li>No recurring billing starts on this page</li>
-        </ul>
-        <footer>
-          {SITE.creditUrl ? <a class="button button-secondary" href={SITE.creditUrl} rel="noopener">Reserve the $12 founding credit</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="credit">Founding credit opens soon</span>}
-          <p class="fine">The browser tool has not shipped. Do not reserve expecting immediate software access.</p>
-        </footer>
-      </article>
-    </div>
-    <p class="pilot-footnote">Prices and availability are for the manual pilot, not a promise that future software will cost the same. I will confirm the scope, delivery window and refund conditions with you before you pay.</p>
-  </section>
-
-  <section class="section section-rule container" id="how" aria-labelledby="how-title">
-    <div class="section-head">
-      <div>
-        <p class="eyebrow">How the hand pilot works</p>
-        <h2 id="how-title">The work happens before the file is yours</h2>
-      </div>
-      <p>A clear, small process. No upload is needed on this page and no automatic tracing is offered.</p>
-    </div>
-    <div class="steps">
-      <article class="step"><div class="step-no">01 / BRIEF</div><h3>Send the job</h3><p>Describe the design, finished width and how you will use it. Send only artwork you own or have permission to use.</p></article>
-      <article class="step"><div class="step-no">02 / FIT CHECK</div><h3>I say yes or no</h3><p>I check whether the outline can be prepared reliably by hand. If it is not a fit, I tell you before taking money.</p></article>
-      <article class="step"><div class="step-no">03 / OUTLINE</div><h3>I prepare and confirm</h3><p>I redraw the outline, check the details, and show you the shape and size for approval before delivery.</p></article>
-      <article class="step"><div class="step-no">04 / TEST FILE</div><h3>You get a file to trial</h3><p>After the $10 pilot is paid, receive a test cutter STL for your own slicer and printer. It is a test file, not a guarantee.</p></article>
-    </div>
-    <p class="how-note">Need matching sizes or a paired stamp? Tell me about the order. Those are the problems the planned paid workbench is meant to solve, and hearing real jobs will shape what gets built first.</p>
-  </section>
-
-  <section class="section section-rule container" aria-labelledby="fit-title">
-    <div class="section-head">
-      <div>
-        <p class="eyebrow">Who it is for</p>
-        <h2 id="fit-title">Built around the seller behind the order</h2>
-      </div>
-      <p>Cutterbase is for people already making custom cutters for customers. It is not trying to be a complete 3D modelling suite.</p>
-    </div>
-    <div class="fit-grid">
-      <article class="fit-panel yes">
-        <h3>A good fit for the pilot</h3>
-        <ul>
-          <li>You sell custom cookie cutters and take around five or more orders a month.</li>
-          <li>You already have a customer drawing, name or other artwork you are allowed to reproduce.</li>
-          <li>You can give a clear target width and describe how the cutter should work.</li>
-          <li>You will inspect and trial the delivered file in your own slicer and printer.</li>
-        </ul>
-      </article>
-      <article class="fit-panel not">
-        <h3>Not what this is</h3>
-        <ul>
-          <li>A general browser CAD tool, slice engine or automatic STL repair service.</li>
-          <li>A library of cartoon, team, brand or other third-party character designs.</li>
-          <li>A tool that turns every photo into a perfect outline at the click of a button.</li>
-          <li>A guarantee of print success, food-contact compliance or a particular material.</li>
-        </ul>
-      </article>
     </div>
   </section>
 
-  <section class="section section-rule" aria-labelledby="next-title">
-    <div class="container closing">
-      <blockquote id="next-title">One customer drawing. A cutter that fits the order.</blockquote>
-      <div class="closing-side">
-        <p class="eyebrow">The bigger plan</p>
-        <p>If the pilot proves useful, Cutterbase is intended to grow into a browser workbench for multi-size sets, cutter-and-stamp pairs, 3MF layout and an order archive.</p>
-        <p>Not open yet. The manual files and honest conversations come first.</p>
-        <a class="text-link" href="#pilot">Review the pilot options</a>
+  <section class="section" aria-labelledby="fit-title">
+    <div class="container">
+      <p class="section-label">Who it's for</p>
+      <div class="section-body">
+        <h2 id="fit-title">People already selling custom cutters</h2>
+        <dl class="fit-list">
+          <dt>Good fit</dt>
+          <dd>You take around five or more custom cutter orders a month, your customer gives you a drawing or lettering to reproduce, and you're willing to inspect the test file in your own slicer. You have permission to use that artwork.</dd>
+          <dt>Not a fit</dt>
+          <dd>You want a free file to play with, a complete 3D CAD package, an automatic photo-to-outline tool, or a guarantee that any file will print perfectly on any machine.</dd>
+          <dt>Not what I can promise</dt>
+          <dd>Food-contact approval, a particular print material, or a finished physical cutter. I send a digital test file; you decide whether it works for your setup.</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section personal" aria-labelledby="plan-title">
+    <div class="container">
+      <p class="section-label">The plan</p>
+      <div class="section-body">
+        <h2 id="plan-title">The tool comes after the hand work</h2>
+        <p>If the manual files turn out to be useful, Cutterbase should grow into something quieter: a browser workbench where a seller can turn one design into several cutter sizes, pair it with a stamp, lay it out for a plate and keep the order together.</p>
+        <p>I'm not making you sign up for that promise today. First I want to see whether this one small job is worth paying for. The people who send real orders will decide what gets built.</p>
+        <p class="signoff">Thanks for looking. — Cutterbase</p>
+        <p class="inline-links"><a href="/privacy/">Privacy</a><a href="/terms/">Pilot terms</a><a href="/contact/">Contact</a></p>
       </div>
     </div>
   </section>

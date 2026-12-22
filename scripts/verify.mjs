@@ -30,7 +30,7 @@ const expected = ['404.html', 'contact/index.html', 'index.html', 'privacy/index
 if (JSON.stringify(files.map(f => relative(dist, f).replaceAll('\\', '/')).sort()) === JSON.stringify(expected)) yes('Only the five Gate 0 pages were built');
 else no('Expected pages', files.map(f => relative(dist, f)).join(', '));
 
-const requiredText = ['Manual pilot', 'Custom cookie cutter files, prepared by hand', '$10', '$12', 'refundable', 'browser tool is not open yet'];
+const requiredText = ['software isn\'t ready yet', 'turn one customer drawing into a cutter file for $10', '$10', '$12', 'refundable', 'Ordering opens soon'];
 const forbiddenText = ['Example Toolbox', 'Unix timestamp', 'Lorem ipsum', 'Checkout pending approval', 'Start free', 'AI magic'];
 const ids = new Map();
 const links = [];
@@ -141,7 +141,7 @@ for (const route of ['/', '/privacy/', '/terms/', '/contact/']) {
 yes('Default-light preference and explicit dark parameter verified');
 
 const nojs = await pageCheck('/', { width: 1200, height: 900 }, { js: false });
-if (nojs.textLength < 1200 || !nojs.h1.includes('Custom cookie cutter files')) no('No-JS content', `length ${nojs.textLength}, h1 ${nojs.h1}`);
+if (nojs.textLength < 900 || !nojs.h1.includes('customer drawing')) no('No-JS content', `length ${nojs.textLength}, h1 ${nojs.h1}`);
 yes('No-JavaScript landing content is complete');
 
 // Save real browser screenshots for visual review. These are evidence, not substitute for reading the page.

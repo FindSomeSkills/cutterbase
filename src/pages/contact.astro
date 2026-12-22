@@ -4,7 +4,7 @@ import { SITE, ORDERING_OPEN } from '../lib/pilot.mjs';
 ---
 <Pilot title="Contact | Cutterbase" description="How to reach Cutterbase about the manual cookie cutter pilot, and the current ordering status." path="/contact/">
   <article class="legal container">
-    <p class="eyebrow">Pilot contact</p>
+    <p class="section-label">Pilot contact</p>
     <h1>Bring me one real order</h1>
     <p class="updated">Last updated: 23 December 2026</p>
     {SITE.contactEmail ? <div class="contact-box"><h2>The pilot inbox is open</h2><p>Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. Describe the design, finished width in millimetres, and when you need it. Attach only artwork you own or have permission to use. Do not include passwords or payment details.</p><a class="button" href={`mailto:${SITE.contactEmail}?subject=Cookie%20cutter%20pilot%20brief`}>Start a pilot brief</a></div> : <div class="contact-box"><h2>The inbox is being prepared</h2><p>This is the pre-launch pilot page. I have not published a contact address or opened ordering yet. When the pilot inbox is live, the address will appear here and no form will ask for artwork on this static site.</p>{ORDERING_OPEN ? <p>A checkout link is configured for the pilot; use the order confirmation receipt to reach support if you need help.</p> : <p>No payment or artwork submission is being accepted through this site at present.</p>}</div>}
