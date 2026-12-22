@@ -51,7 +51,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
         <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour theme" hidden>Light</button>
       </div>
     </header>
-    <main id="main">
+    <main id="main" tabindex="-1">
       <slot />
     </main>
     <footer class="site-footer">

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Cutterbase Gate 0 manual pilot site and verification harness.",
+  "description": "Cutterbase browser cookie cutter maker, STL export and verification harness.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -14,11 +14,11 @@
   },
   "dependencies": {
     "@waffo/pancake-ts": "0.30.0",
-    "astro": "^5.6.1",
     "clipper-lib": "^6.4.2",
     "earcut": "^3.3.0"
   },
   "devDependencies": {
+    "astro": "7.5.3",
     "playwright": "^1.52.0"
   }
 }

@@ -1,4 +1,4 @@
-﻿---
+---
 import Pilot from '../layouts/Pilot.astro';
 import { SITE } from '../lib/pilot.mjs';
 ---
@@ -11,9 +11,9 @@ import { SITE } from '../lib/pilot.mjs';
     <h2>What this notice covers</h2>
     <p>Cutterbase is an independent browser tool that turns one closed SVG outline into a cookie cutter STL. This notice covers the website at cutterbase.com, the maker, the Waffo checkout handoff and support email. It does not cover the separate service of Waffo or your internet provider.</p>
     <h2>When you use the free preview</h2>
-    <p>Your browser reads the SVG file, samples its outline, scales it to millimetres and builds the preview locally. The SVG text, filename and chosen dimensions are not sent to Cutterbase for a preview. Normal requests for the page still reach our host, Cloudflare, which may keep standard server logs such as internet address, browser type and request time for security and reliability.</p>
+    <p>Your browser reads the SVG file, samples its outline, scales it to millimetres and builds the preview locally. The SVG text, filename and chosen dimensions are not sent to Cutterbase for a preview. Normal requests for the page still reach our host, Cloudflare. Cloudflare may keep standard server logs such as internet address, browser type and request time for security and reliability, and loads its aggregate page-view beacon. That beacon counts visits; the maker never sends your outline, filename, preview or email to it.</p>
     <h2>When you choose to buy an STL</h2>
-    <p>Clicking the buy button sends the outline coordinates and three settings to Cutterbase: finished width, wall thickness and height. We store them in Cloudflare's order store to validate the design and deliver the file you paid for. The purchased outline and settings expire after 30 days, and pending unpaid orders expire after 24 hours. The order record, without the drawing points, is kept as needed for delivery, refunds, disputes, accounting and tax.</p>
+    <p>Clicking the buy button sends the outline coordinates and three settings to Cutterbase: finished width, wall thickness and height. We store them in Cloudflare's order store to validate the design and deliver the file you paid for. A purchased outline and its settings expire 30 days after payment. Pending checkout records and unpaid designs expire after 7 days. The order record, without the drawing points, is kept as needed for delivery, refunds, disputes, accounting and tax.</p>
     <p>Checkout opens on Waffo's hosted payment page. Waffo collects your email address and payment details as merchant of record and tells Cutterbase the buyer email, amount, currency, payment status and transaction identifiers needed to match and deliver the order. Cutterbase does not receive your full card number. We do not use your outline to advertise to you or disclose it to another customer.</p>
     <h2>Who processes it</h2>
     <ul>
@@ -21,9 +21,9 @@ import { SITE } from '../lib/pilot.mjs';
       <li><strong>Waffo Pancake</strong> handles checkout, payment processing, receipts and applicable tax as merchant of record under its own privacy terms.</li>
       <li><strong>Email providers</strong> deliver a message you choose to send to <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> to us and our support inbox.</li>
     </ul>
-    <p>I do not sell personal data, share it for advertising, or add advertising pixels, session replay or third-party analytics to this site. A valid request may require disclosure where the law requires it.</p>
+    <p>I do not sell personal data, share it for advertising, or add advertising pixels or session replay. Cloudflare's aggregate page-view beacon is the only analytics script on the site. A valid request may require disclosure where the law requires it.</p>
     <h2>How long we keep it</h2>
-    <p>Preview data stays in your browser until you close or clear it. Pending order records expire after about 24 hours. A purchased outline and its settings expire after 30 days; download your file and keep a copy. Order and payment records are kept while they may be needed for refunds, chargebacks, tax and accounting. Support emails are kept only as long as needed to answer and resolve the matter.</p>
+    <p>Preview data stays in your browser until you close or clear it. Pending order records and unpaid designs expire after 7 days. A purchased outline and its settings expire 30 days after payment; download your file and keep a copy. Order and payment records are kept while they may be needed for refunds, chargebacks, tax and accounting. Support emails are kept only as long as needed to answer and resolve the matter.</p>
     <h2>Your choices</h2>
     <p>You can ask what personal order or support records Cutterbase holds about you, ask for a correction, request deletion, or object to a use that is not required by law. You can also withdraw a support permission at any time. Some payment and tax records must be kept even if you request deletion. Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> with your request; do not send identity documents unless asked.</p>
     <h2>Security and children</h2>

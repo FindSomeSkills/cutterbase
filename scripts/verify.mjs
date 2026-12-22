@@ -113,9 +113,11 @@ yes('No-JavaScript landing content is complete');
   if (!(await page.locator('#result-stats').isVisible())) no('Maker preview', 'Stats are not visible after initial render');
   await page.locator('[data-sample="star"]').click();
   await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('star'));
+  if ((await page.locator('[data-sample="star"]').getAttribute('aria-pressed')) !== 'true') no('Sample selection state', 'star not pressed');
   await page.locator('#finish-width').fill('60');
   await page.locator('#generate-button').click();
   await page.waitForFunction(() => document.querySelector('#stat-size')?.textContent.startsWith('60.0'));
+  if ((await page.locator('#generate-button').innerText()) !== 'Preview updated') no('Visible generate feedback', 'button did not confirm update');
   const previewPath = await page.locator('#preview-svg path.cutter-shape').getAttribute('d');
   if (!previewPath || previewPath.length < 50) no('Maker drawing', 'No ring path rendered for star');
   // Load a real external-style SVG triangle through the browser file API.
@@ -123,15 +125,75 @@ yes('No-JavaScript landing content is complete');
   await page.locator('#svg-file').setInputFiles({ name: 'triangle.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><polygon points="50,5 95,90 5,90"/></svg>') });
   await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('triangle.svg'));
   await page.waitForFunction(() => document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  if (await page.locator('[data-sample][aria-pressed="true"]').count()) no('Custom file selection state', 'sample button still pressed');
   // An open path must be refused rather than sold.
   await page.locator('#svg-file').setInputFiles({ name: 'open.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 L90 10 L90 90" fill="none" stroke="black"/></svg>') });
   await page.waitForFunction(() => document.querySelector('#mesh-status')?.textContent === 'Needs attention');
   const errorText = await page.locator('#form-error').innerText();
   if (!errorText.includes('open')) no('Open SVG refusal', errorText);
   if (!(await page.locator('#buy-button').isDisabled())) no('Invalid preview must disable buying', 'buy button enabled after error');
+  if ((await page.locator('#source-name').innerText()) !== 'No valid outline loaded') no('Error source state', await page.locator('#source-name').innerText());
+  if ((await page.locator('#preview-svg').getAttribute('data-rings')) !== null) no('Error preview state', 'stale rings remain');
+  if ((await page.evaluate(() => document.activeElement?.id)) !== 'form-error') no('Error focus', await page.evaluate(() => document.activeElement?.id));
+  // A path that misses closure by a fraction still must not be silently repaired.
+  await page.locator('#svg-file').setInputFiles({ name: 'almost-closed.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 H90 V90 H10 V10.4"/></svg>') });
+  await page.waitForTimeout(250);
+  if (!(await page.locator('#form-error').innerText()).includes('open')) no('Near-closed SVG refusal', await page.locator('#form-error').innerText());
   if (errors.length) no('Maker JavaScript errors', errors.join('; '));
-  else yes('Maker browser checks: auto sample, dimensions, SVG file parse, drawn ring, open-path refusal, disabled payment');
+  else yes('Maker browser checks: visible update feedback, clean sample/error state, SVG parse, near-closed and open refusal, disabled payment');
   await context.close();
+}
+
+// Real touch context: sticky header must not cover anchors, controls must be 44px, and a tap must visibly confirm + reveal the new preview.
+{
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.locator('.scroll-cue').tap(); await page.waitForTimeout(700);
+  const anchor = await page.evaluate(() => ({ head: document.querySelector('.site-header').getBoundingClientRect().bottom, target: document.querySelector('#samples').getBoundingClientRect().top }));
+  if (anchor.target < anchor.head - 1) no('Sticky anchor overlap', JSON.stringify(anchor));
+  const homeTargets = await page.locator('.theme-toggle, .site-nav a, .hero-text-link, .home-hero .button').evaluateAll(els => els.map(el => ({ text: el.textContent.trim().slice(0,25), h: el.getBoundingClientRect().height })));
+  for (const target of homeTargets) if (target.h < 43.9) no('Home touch target below 44px', JSON.stringify(target));
+  await page.goto(base + '/maker/', { waitUntil: 'networkidle' });
+  await page.waitForFunction(() => document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  await page.locator('.paste-box summary').tap();
+  const makerTargets = await page.locator('.sample, .file-label, .paste-box summary, .quiet-button, #generate-button, #buy-button').evaluateAll(els => els.map(el => ({ text: el.textContent.trim().slice(0,25), h: el.getBoundingClientRect().height })));
+  for (const target of makerTargets) if (target.h < 43.9) no('Maker touch target below 44px', JSON.stringify(target));
+  await page.locator('#generate-button').tap(); await page.waitForTimeout(150);
+  if ((await page.locator('#generate-button').innerText()) !== 'Preview updated') no('Touch generate feedback', 'no button confirmation');
+  const reveal = await page.evaluate(() => ({ head: document.querySelector('.site-header').getBoundingClientRect().bottom, output: document.querySelector('#maker-output').getBoundingClientRect().top }));
+  if (reveal.output < reveal.head - 1) no('Preview hidden by sticky header after tap', JSON.stringify(reveal));
+  if (!(await page.locator('#maker-output').evaluate(el => el.classList.contains('is-fresh')))) no('Preview confirmation pulse', 'missing is-fresh');
+  await page.waitForFunction(() => document.querySelector('#update-announcement')?.textContent.includes('Preview updated'));
+  if (errors.length) no('Touch browser errors', errors.join('; ')); else yes('Touch checks: anchor clearing sticky header, 44px controls, visible update confirmation and preview reveal');
+  await context.close();
+}
+
+// Contact must have a working web action even when the OS has no mail application.
+{
+  const context = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage(); await page.goto(base + '/contact/', { waitUntil: 'networkidle' });
+  const compose = await page.locator('.contact-actions a.button').getAttribute('href');
+  if (!compose?.startsWith('https://mail.google.com/mail/') || !compose.includes('hello%40cutterbase.com')) no('Gmail compose action', compose || 'missing');
+  await page.locator('#copy-email').click(); await page.waitForFunction(() => document.querySelector('#copy-status')?.textContent.includes('copied'));
+  let clipboard = ''; try { clipboard = await page.evaluate(() => navigator.clipboard.readText()); } catch {}
+  if (clipboard !== 'hello@cutterbase.com') no('Copy email clipboard', clipboard || 'unreadable');
+  if ((await page.locator('#copy-email').innerText()) !== 'Copied') no('Copy email button feedback', await page.locator('#copy-email').innerText());
+  yes('Contact checks: Gmail compose link, clipboard copy and visible feedback'); await context.close();
+}
+
+// A gateway HTML page must become a plain-language checkout error, never raw JSON parser text.
+{
+  const context = await browser.newContext(); const page = await context.newPage();
+  await page.route('**/api/config', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ mode: 'test', products: [{ key: 'export', available: true }] }) }));
+  await page.route('**/api/checkout', route => route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>bad gateway</h1>' }));
+  await page.goto(base + '/maker/', { waitUntil: 'networkidle' }); await page.waitForFunction(() => !document.querySelector('#buy-button').disabled);
+  await page.locator('#buy-button').click(); await page.waitForFunction(() => /not available|try again/i.test(document.querySelector('#pay-status')?.textContent || ''));
+  const message = await page.locator('#pay-status').innerText();
+  if (message.includes('Unexpected token') || message.includes('not valid JSON')) no('Checkout gateway error leaked parser text', message);
+  if (await page.locator('#buy-button').isDisabled()) no('Checkout failure restores buy button', 'still disabled');
+  if ((await page.locator('#buy-button').innerText()) !== 'Pay & download STL') no('Checkout failure restores button label', await page.locator('#buy-button').innerText());
+  yes('Checkout error handling: HTML gateway reply becomes a clear message and the button recovers'); await context.close();
 }
 
 for (const [name, viewport, url] of [

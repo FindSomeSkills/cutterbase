@@ -5,6 +5,7 @@ import earcut from 'earcut';
 export const SCALE = 1000;
 export const LIMITS = {
   width: [20, 300], thickness: [0.8, 3], height: [5, 30], points: [3, 1600],
+  maxAspect: 12,
 };
 
 export class GeometryError extends Error {
@@ -74,11 +75,55 @@ function asClosedContour(input) {
 function normalizeToMillimetres(contour, finishedWidth) {
   const b = bounds(contour);
   const scale = finishedWidth / b.width;
+  if (!Number.isFinite(scale) || scale <= 0) throw new GeometryError('OUTLINE_RANGE', 'The outline coordinates are too far apart to scale reliably. Use ordinary drawing units.');
   const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
-  return contour.map(([x, y]) => [(x - cx) * scale, (y - cy) * scale]);
+  const scaled = contour.map(([x, y]) => [(x - cx) * scale, (y - cy) * scale]);
+  const s = bounds(scaled);
+  if (![s.minX, s.minY, s.maxX, s.maxY, s.width, s.height].every(Number.isFinite)) throw new GeometryError('OUTLINE_RANGE', 'The outline could not be scaled to a finite cutter shape.');
+  if (s.height < 0.05) throw new GeometryError('TOO_SMALL', 'The outline is too flat at this finished width. Increase its height or redraw the shape.');
+  if (s.height / s.width > LIMITS.maxAspect) throw new GeometryError('OUTLINE_ASPECT', `The cutter would be too long and narrow. At ${finishedWidth} mm wide, its height must be under ${finishedWidth * LIMITS.maxAspect} mm.`);
+  return scaled;
+}
+
+function orientation(a, b, c) {
+  return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+}
+
+function onSegment(a, b, p) {
+  return Math.min(a[0], b[0]) <= p[0] && p[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= p[1] && p[1] <= Math.max(a[1], b[1]);
+}
+
+function segmentsTouch(a, b, c, d) {
+  const abC = orientation(a, b, c), abD = orientation(a, b, d), cdA = orientation(c, d, a), cdB = orientation(c, d, b);
+  if (((abC > 0 && abD < 0) || (abC < 0 && abD > 0)) && ((cdA > 0 && cdB < 0) || (cdA < 0 && cdB > 0))) return true;
+  if (abC === 0 && onSegment(a, b, c)) return true;
+  if (abD === 0 && onSegment(a, b, d)) return true;
+  if (cdA === 0 && onSegment(c, d, a)) return true;
+  if (cdB === 0 && onSegment(c, d, b)) return true;
+  return false;
+}
+
+// Clipper's SimplifyPolygon repairs self-crossings into a union. A cutter made from a
+// silently repaired font is not the shape the user supplied, so test the original ring.
+function assertSimplePolygon(points) {
+  const n = points.length;
+  for (let i = 0; i < n; i++) {
+    const prev = points[(i - 1 + n) % n], cur = points[i], next = points[(i + 1) % n];
+    const ax = cur[0] - prev[0], ay = cur[1] - prev[1], bx = next[0] - cur[0], by = next[1] - cur[1];
+    if (orientation(prev, cur, next) === 0 && ax * bx + ay * by < 0) throw new GeometryError('SELF_INTERSECTION', 'The outline folds back on itself. Remove the overlapping segment and try again.');
+  }
+  for (let i = 0; i < n; i++) {
+    const a = points[i], b = points[(i + 1) % n];
+    for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+      const c = points[j], d = points[(j + 1) % n];
+      if (segmentsTouch(a, b, c, d)) throw new GeometryError('SELF_INTERSECTION', 'The outline crosses or touches itself. Simplify it to one closed, non-crossing outline.');
+    }
+  }
 }
 
 function inwardOffset(contour, thickness) {
+  assertSimplePolygon(contour);
   const original = toIntegerPath(contour);
   // A non-simple (self-crossing) outline is a rejection, not something to silently repair.
   const simplified = ClipperLib.Clipper.SimplifyPolygon(original, ClipperLib.PolyFillType.pftNonZero);
@@ -117,7 +162,13 @@ export function buildCutterMesh(inputOutline, options = {}) {
   const scaled = normalizeToMillimetres(raw, width);
   const xx = bounds(scaled);
   // Validate the outer contour before offsetting.
-  const { outer: outerClean, holes } = inwardOffset(scaled, thickness);
+  let outerClean, holes;
+  try { ({ outer: outerClean, holes } = inwardOffset(scaled, thickness)); }
+  catch (error) {
+    if (error instanceof GeometryError) throw error;
+    console.error('Cutter geometry library failed', { message: error?.message });
+    throw new GeometryError('GEOMETRY_FAILED', 'That outline could not be turned into a reliable cutter. Try a simpler shape or different dimensions.');
+  }
   const outer = signedArea(outerClean) < 0 ? [...outerClean].reverse() : outerClean;
   const rings = [outer, ...holes];
   const coords = [];
@@ -165,6 +216,7 @@ export function buildCutterMesh(inputOutline, options = {}) {
 
   const b = bounds(scaled);
   const report = validateMesh(vertices, faces);
+  validateQuantizedTriangles(vertices, faces);
   return {
     vertices, faces, rings,
     stats: {
@@ -197,8 +249,23 @@ export function validateMesh(vertices, faces) {
   return { edges: edges.size, boundaries, nonManifold, watertight };
 }
 
+// Binary STL stores coordinates as float32. Validate what is actually written, not
+// only the higher-precision preview vertices.
+export function validateQuantizedTriangles(vertices, faces) {
+  const q = vertices.map(v => v.map(Math.fround));
+  for (const [ia, ib, ic] of faces) {
+    const a = q[ia], b = q[ib], c = q[ic];
+    if (![a, b, c].every(v => v.every(Number.isFinite))) throw new GeometryError('QUANTIZED_INVALID', 'The cutter is too large to write precise STL coordinates. Reduce its size.');
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const area2 = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+    if (!Number.isFinite(area2) || area2 <= 1e-12) throw new GeometryError('QUANTIZED_DEGENERATE', 'The cutter is too large or detailed for reliable STL precision. Reduce its size or simplify the outline.');
+  }
+  return q;
+}
+
 export function meshToBinarySTL(mesh) {
   const { vertices, faces } = mesh;
+  const q = validateQuantizedTriangles(vertices, faces);
   const out = new Uint8Array(84 + faces.length * 50);
   const view = new DataView(out.buffer);
   const header = 'Cutterbase binary STL | units: mm | outline maker';
@@ -206,7 +273,7 @@ export function meshToBinarySTL(mesh) {
   view.setUint32(80, faces.length, true);
   let pos = 84;
   for (const [ia, ib, ic] of faces) {
-    const a = vertices[ia], b = vertices[ib], c = vertices[ic];
+    const a = q[ia], b = q[ib], c = q[ic];
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;

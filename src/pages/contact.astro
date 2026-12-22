@@ -1,13 +1,14 @@
 ---
 import Pilot from '../layouts/Pilot.astro';
 import { SITE } from '../lib/pilot.mjs';
+const gmailCompose = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SITE.contactEmail)}&su=${encodeURIComponent('Cutterbase support')}`;
 ---
 <Pilot title="Contact | Cutterbase" description="Reach Cutterbase support about the browser cookie cutter maker, an STL download or a Waffo order." path="/contact/">
   <article class="legal container">
     <p class="section-label">Cutterbase support</p>
     <h1>Email a real question about the tool or a file</h1>
     <p class="updated">Last updated: 23 December 2026</p>
-    {SITE.contactEmail ? <div class="contact-box"><h2>The inbox is open</h2><p>Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. This is a monitored support address for Cutterbase. Do not send passwords, full card numbers, identity documents or payment details.</p><a class="button" href={`mailto:${SITE.contactEmail}?subject=Cutterbase%20support`}>Email Cutterbase</a></div> : <div class="contact-box"><h2>The inbox is being prepared</h2><p>No support address is published yet.</p></div>}
+    {SITE.contactEmail ? <div class="contact-box"><h2>The inbox is open</h2><p>Write to <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. This is a monitored support address for Cutterbase. Do not send passwords, full card numbers, identity documents or payment details.</p><div class="contact-actions"><a class="button" href={gmailCompose} target="_blank" rel="noopener noreferrer">Write in Gmail</a><button class="button button-secondary" id="copy-email" type="button" data-email={SITE.contactEmail}>Copy email address</button></div><p id="copy-status" class="copy-status" role="status" aria-live="polite"></p><p><a class="contact-mailapp" href={`mailto:${SITE.contactEmail}?subject=Cutterbase%20support`}>Use your email app instead</a></p></div> : <div class="contact-box"><h2>The inbox is being prepared</h2><p>No support address is published yet.</p></div>}
     <h2>For a payment or download problem</h2>
     <p>Include your Cutterbase order reference, the amount shown and what went wrong. If the STL will not download, say which button you pressed and whether you tried another browser on the same connection. If the generated shape looks wrong, describe the outline you loaded and the finished width, wall thickness and height you set. Do not send your card number to Cutterbase; Waffo's receipt already identifies the payment.</p>
     <h2>For a maker or SVG problem</h2>
@@ -16,3 +17,37 @@ import { SITE } from '../lib/pilot.mjs';
     <p>I read real support mail about this tool and answer as soon as I can. I cannot promise a delivery time or custom drawing help by email. If a paid STL cannot be generated or differs from its preview, the <a href="/terms/">terms</a> explain the fix-or-refund route.</p>
   </article>
 </Pilot>
+<script>
+  const copyButton = document.getElementById('copy-email');
+  const copyStatus = document.getElementById('copy-status');
+  if (copyButton && copyStatus) {
+    const originalLabel = copyButton.textContent;
+    let resetTimer = 0;
+    async function copyAddress(text) {
+      if (navigator.clipboard?.writeText) {
+        try { await navigator.clipboard.writeText(text); return true; } catch {}
+      }
+      const field = document.createElement('textarea');
+      field.value = text;
+      field.setAttribute('readonly', '');
+      field.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(field);
+      field.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch {}
+      field.remove();
+      return copied;
+    }
+    copyButton.addEventListener('click', async () => {
+      window.clearTimeout(resetTimer);
+      const address = copyButton.dataset.email || '';
+      if (await copyAddress(address)) {
+        copyButton.textContent = 'Copied';
+        copyStatus.textContent = address + ' copied. Paste it into your email app.';
+      } else {
+        copyStatus.textContent = 'Automatic copy did not work here. Select the address above and copy it manually.';
+      }
+      resetTimer = window.setTimeout(() => { copyButton.textContent = originalLabel; }, 2600);
+    });
+  }
+</script>

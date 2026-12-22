@@ -58,7 +58,9 @@ export function parseSvgOutline(svgText) {
     if (!nodes.length) throw new OutlineError('SVG_NO_OUTLINE', 'No path, circle, ellipse, rectangle or polygon was found.');
     if (nodes.length > 1) throw new OutlineError('SVG_MULTIPLE', 'This SVG contains more than one shape. Remove the other shapes or export only the outline you want as the cutter.');
     const node = nodes[0];
-    if (node.localName === 'path' && countSubpaths(node.getAttribute('d') || '') !== 1) throw new OutlineError('SVG_MULTIPLE', 'This path contains more than one outline. Export one closed outline without holes or inner details.');
+    const pathData = node.getAttribute('d') || '';
+    if (node.localName === 'path' && countSubpaths(pathData) !== 1) throw new OutlineError('SVG_MULTIPLE', 'This path contains more than one outline. Export one closed outline without holes or inner details.');
+    if (node.localName === 'path' && !/z\s*$/i.test(pathData.trim())) throw new OutlineError('SVG_OPEN', 'The path is open. End it explicitly with Z so it can become a cutter wall.');
     const total = node.getTotalLength();
     if (!Number.isFinite(total) || total <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'The outline has no measurable length.');
     const matrix = node.getCTM();
@@ -70,7 +72,8 @@ export function parseSvgOutline(svgText) {
       const q = new DOMPoint(p.x, p.y).matrixTransform(matrix);
       raw.push([q.x, q.y]);
     }
-    // A closed path returns to its first sample. Allow only ordinary numerical rounding.
+    // A closed path returns to its first sample. Allow only floating-point noise,
+    // never a visible gap that would silently turn an open drawing into a cutter.
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const [x, y] of raw) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
     if (!Number.isFinite(minX + minY + maxX + maxY) || maxX - minX <= 0 || maxY - minY <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'The outline has no visible width and height.');
@@ -78,7 +81,7 @@ export function parseSvgOutline(svgText) {
     const last = node.getPointAtLength(total);
     const end = new DOMPoint(last.x, last.y).matrixTransform(matrix);
     const diagonal = Math.hypot(maxX - minX, maxY - minY);
-    if (Math.hypot(end.x - first[0], end.y - first[1]) > Math.max(diagonal * 0.01, 0.01)) throw new OutlineError('SVG_OPEN', 'The outline is open. Close the path so it can become a cutter wall.');
+    if (Math.hypot(end.x - first[0], end.y - first[1]) > Math.max(diagonal * 1e-5, 1e-5)) throw new OutlineError('SVG_OPEN', 'The outline is open. Close the path so it can become a cutter wall.');
     if (raw.length > 1600) throw new OutlineError('SVG_TOO_COMPLEX', 'This outline has too many sampled points. Use a simpler drawing.');
     return raw;
   } finally {

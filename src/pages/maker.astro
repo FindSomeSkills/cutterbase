@@ -8,6 +8,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     <p class="section-label">Cookie cutter maker</p>
     <h1 id="maker-title">Your outline, in <span class="hl">millimetres</span></h1>
     <p class="maker-intro">Choose a sample or load one closed SVG outline. Adjust the width, wall thickness and height, then check the preview. The geometry runs in this browser.</p>
+    <noscript><p class="form-error">The free preview needs JavaScript. Nothing was sent anywhere. Enable JavaScript for this page and reload to make a cutter.</p></noscript>
     <div class="maker-layout">
       <form id="maker-form" class="maker-controls" novalidate>
         <fieldset class="control-block">
@@ -32,24 +33,24 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
           <legend>Dimensions</legend>
           <div class="field">
             <label for="finish-width">Finished width <span>mm</span></label>
-            <input id="finish-width" name="width" type="number" inputmode="decimal" min="20" max="300" step="0.5" value="80" />
-            <p class="field-help">The outer cutting edge, 20–300 mm.</p>
+            <input id="finish-width" name="width" type="number" inputmode="decimal" min="20" max="300" step="0.5" value="80" aria-describedby="width-help" />
+            <p id="width-help" class="field-help">The outer cutting edge, 20–300 mm.</p>
           </div>
           <div class="field">
             <label for="wall-thickness">Wall thickness <span>mm</span></label>
-            <input id="wall-thickness" name="thickness" type="number" inputmode="decimal" min="0.8" max="3" step="0.1" value="1.2" />
-            <p class="field-help">0.8–3 mm. The inside is offset from your outline.</p>
+            <input id="wall-thickness" name="thickness" type="number" inputmode="decimal" min="0.8" max="3" step="0.1" value="1.2" aria-describedby="wall-help" />
+            <p id="wall-help" class="field-help">0.8–3 mm. The inside is offset from your outline.</p>
           </div>
           <div class="field">
             <label for="cutter-height">Cutter height <span>mm</span></label>
-            <input id="cutter-height" name="height" type="number" inputmode="decimal" min="5" max="30" step="0.5" value="12" />
-            <p class="field-help">5–30 mm tall.</p>
+            <input id="cutter-height" name="height" type="number" inputmode="decimal" min="5" max="30" step="0.5" value="12" aria-describedby="height-help" />
+            <p id="height-help" class="field-help">5–30 mm tall.</p>
           </div>
         </fieldset>
         <button class="button generate-button" id="generate-button" type="submit">Generate free preview</button>
-        <p id="form-error" class="form-error" role="alert" hidden></p>
+        <p id="form-error" class="form-error" role="alert" tabindex="-1" hidden></p>
       </form>
-      <div class="maker-output">
+      <div class="maker-output" id="maker-output">
         <div class="preview-frame">
           <svg id="preview-svg" role="img" aria-label="Top view of the generated cutter wall" viewBox="0 0 100 100"></svg>
         </div>
@@ -58,6 +59,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
           <span id="mesh-status" class="status-tag">Starting</span>
         </div>
         <p id="result-summary" class="result-summary" aria-live="polite">Preparing the sample preview.</p>
+        <p id="update-announcement" class="visually-plain" role="status" aria-live="polite"></p>
         <dl id="result-stats" class="result-stats" hidden>
           <div><dt>Finished size</dt><dd id="stat-size"></dd></div>
           <div><dt>Wall</dt><dd id="stat-wall"></dd></div>
@@ -94,22 +96,35 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
   const statsBox = document.getElementById('result-stats');
   const buy = document.getElementById('buy-button');
   const payStatus = document.getElementById('pay-status');
+  const output = document.getElementById('maker-output');
+  const announcement = document.getElementById('update-announcement');
+  const generateButton = document.getElementById('generate-button');
   const numberInput = id => document.getElementById(id);
-  const state = { outline: null, source: 'original heart sample', previewOk: false, paymentMode: null, checkoutPending: false };
+  const state = { outline: null, source: 'original heart sample', previewOk: false, paymentMode: null, paymentAvailable: false, checkoutPending: false };
+  let updateTimer = 0;
 
   function readOptions() { return { width: Number(numberInput('finish-width').value), thickness: Number(numberInput('wall-thickness').value), height: Number(numberInput('cutter-height').value) }; }
   function showError(message) { errorBox.textContent = message; errorBox.hidden = false; }
   function clearError() { errorBox.hidden = true; errorBox.textContent = ''; }
   function setStatus(text) { meshStatus.textContent = text; }
   function setBuyState() {
-    const canBuy = state.previewOk && !state.checkoutPending && ['test', 'live'].includes(state.paymentMode);
+    const canBuy = state.previewOk && !state.checkoutPending && ['test', 'live'].includes(state.paymentMode) && state.paymentAvailable;
     buy.disabled = !canBuy;
     buy.textContent = state.checkoutPending ? 'Opening secure checkout…' : 'Pay & download STL';
     if (state.checkoutPending) { payStatus.textContent = 'Creating a secure Waffo checkout for this exact design.'; return; }
     if (!state.previewOk) payStatus.textContent = 'Generate a valid preview first. You can try it free.';
-    else if (state.paymentMode === 'live') payStatus.textContent = 'Secure checkout by Waffo. After payment, your STL downloads from the confirmed order page.';
-    else if (state.paymentMode === 'test') payStatus.textContent = 'Waffo is in test mode. No real charge will be made.';
-    else payStatus.textContent = state.paymentMode === null ? 'Checking whether checkout is open…' : 'Checkout is not open yet. Free previews still work.';
+    else if (state.paymentMode === 'live' && state.paymentAvailable) payStatus.textContent = 'Secure checkout by Waffo. After payment, your STL downloads from the confirmed order page.';
+    else if (state.paymentMode === 'test' && state.paymentAvailable) payStatus.textContent = 'Waffo is in test mode. No real charge will be made.';
+    else if (state.paymentMode === 'unconfigured') payStatus.textContent = 'Checkout is not configured yet. Free previews still work.';
+    else payStatus.textContent = 'Checkout is not open yet: Waffo is still reviewing this store. Free previews work normally.';
+  }
+
+  function setSampleSelection(kind) {
+    document.querySelectorAll('[data-sample]').forEach(button => {
+      const selected = button.dataset.sample === kind;
+      button.classList.toggle('is-current', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
   }
 
   function drawPreview(mesh) {
@@ -129,9 +144,23 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     preview.appendChild(path);
   }
 
-  function generate() {
+  function confirmPreview(mesh) {
+    clearTimeout(updateTimer);
+    announcement.textContent = '';
+    const message = `Preview updated. Watertight mesh, ${mesh.stats.width.toFixed(1)} millimetres wide and ${mesh.stats.depth.toFixed(1)} millimetres tall.`;
+    window.setTimeout(() => { announcement.textContent = message; }, 20);
+    output.classList.remove('is-fresh');
+    void output.offsetWidth;
+    output.classList.add('is-fresh');
+    generateButton.textContent = 'Preview updated';
+    updateTimer = window.setTimeout(() => { generateButton.textContent = 'Generate free preview'; }, 1700);
+    if (window.matchMedia('(max-width: 980px)').matches) output.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function generate(feedback = false) {
     clearError();
     state.previewOk = false;
+    output.classList.remove('is-fresh');
     try {
       if (!state.outline) throw new GeometryError('OUTLINE_MISSING', 'Choose a sample or load a valid SVG outline first.');
       const mesh = buildCutterMesh(state.outline, readOptions());
@@ -139,68 +168,112 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
       sourceName.textContent = 'Loaded: ' + state.source;
       state.previewOk = true;
       setStatus('Watertight mesh');
-      summary.textContent = `${state.source}. The ring has ${mesh.rings.length - 1 || 'no'} interior ${mesh.rings.length - 1 === 1 ? 'void' : 'voids'}, and every edge joins two triangles.`;
+      const source = state.source.charAt(0).toUpperCase() + state.source.slice(1);
+      summary.textContent = `${source}. The ring has ${mesh.rings.length - 1 || 'no'} interior ${mesh.rings.length - 1 === 1 ? 'void' : 'voids'}, and every edge joins two triangles.`;
       numberInput('stat-size').textContent = `${mesh.stats.width.toFixed(1)} × ${mesh.stats.height.toFixed(1)} mm`;
       numberInput('stat-wall').textContent = `${mesh.stats.thickness.toFixed(1)} mm`;
       numberInput('stat-height').textContent = `${mesh.stats.depth.toFixed(1)} mm`;
       numberInput('stat-mesh').textContent = `${mesh.stats.triangles.toLocaleString('en')} triangles · watertight`;
       statsBox.hidden = false;
+      output.classList.remove('is-stale');
+      if (feedback) confirmPreview(mesh);
     } catch (error) {
       preview.replaceChildren();
+      preview.removeAttribute('data-rings');
+      preview.setAttribute('aria-label', 'No valid cutter outline loaded');
       setStatus('Needs attention');
       summary.textContent = error instanceof GeometryError ? error.message : 'The preview could not be generated. Check your outline and settings.';
       statsBox.hidden = true;
+      output.classList.add('is-stale');
       if (!(error instanceof GeometryError)) console.error(error);
-      showError(error instanceof GeometryError ? error.message : 'The preview could not be generated.');
+      showError(error instanceof GeometryError ? error.message : 'The preview could not be generated. Try another outline or setting.');
+      if (feedback) errorBox.focus({ preventScroll: true });
     }
     setBuyState();
   }
 
-  function useOutline(outline, label) {
+  function useOutline(outline, label, feedback = false, sampleKind = null) {
     clearError();
     state.outline = outline;
     state.source = label;
+    setSampleSelection(sampleKind);
     sourceName.textContent = 'Loaded: ' + label;
-    generate();
+    generate(feedback);
   }
   function outlineProblem(error) {
     state.outline = null; state.previewOk = false; state.source = '';
-    preview.replaceChildren(); statsBox.hidden = true; setStatus('Needs attention');
+    setSampleSelection(null);
+    preview.replaceChildren();
+    preview.removeAttribute('data-rings');
+    preview.setAttribute('aria-label', 'No valid cutter outline loaded');
+    statsBox.hidden = true;
+    output.classList.add('is-stale');
+    setStatus('Needs attention');
     const message = error instanceof OutlineError ? error.message : 'That SVG could not be read. Use one closed outline without scripts or embedded content.';
-    summary.textContent = message; showError(message); setBuyState();
+    sourceName.textContent = 'No valid outline loaded';
+    summary.textContent = message;
+    showError(message);
+    setBuyState();
+    errorBox.focus({ preventScroll: true });
   }
 
   for (const button of document.querySelectorAll('[data-sample]')) {
     button.addEventListener('click', () => {
-      document.querySelectorAll('[data-sample]').forEach(b => { b.classList.toggle('is-current', b === button); b.setAttribute('aria-pressed', String(b === button)); });
-      useOutline(sampleOutline(button.dataset.sample), 'original ' + button.dataset.sample + ' sample');
+      useOutline(sampleOutline(button.dataset.sample), 'original ' + button.dataset.sample + ' sample', true, button.dataset.sample);
     });
   }
-  form.addEventListener('submit', event => { event.preventDefault(); generate(); });
+  form.addEventListener('submit', event => { event.preventDefault(); generate(true); });
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
     if (!file) return;
-    if (file.size > 500000) { outlineProblem(new OutlineError('SVG_TOO_LARGE', 'That SVG is over 500 KB. Use a simple outline file.')); return; }
-    try { useOutline(parseSvgOutline(await file.text()), file.name); } catch (error) { outlineProblem(error); }
+    try {
+      if (file.size > 500000) throw new OutlineError('SVG_TOO_LARGE', 'That SVG is over 500 KB. Use a simple outline file.');
+      useOutline(parseSvgOutline(await file.text()), file.name, true, null);
+    } catch (error) { outlineProblem(error); }
+    finally { fileInput.value = ''; }
   });
   document.getElementById('read-svg-text').addEventListener('click', () => {
-    try { useOutline(parseSvgOutline(svgText.value), 'pasted SVG outline'); } catch (error) { outlineProblem(error); }
+    fileInput.value = '';
+    try { useOutline(parseSvgOutline(svgText.value), 'pasted SVG outline', true, null); }
+    catch (error) { outlineProblem(error); }
   });
-  for (const id of ['finish-width','wall-thickness','cutter-height']) numberInput(id).addEventListener('input', () => { state.previewOk = false; setStatus('Settings changed'); summary.textContent = 'The settings changed. Generate the free preview again before buying.'; setBuyState(); });
+  for (const id of ['finish-width','wall-thickness','cutter-height']) numberInput(id).addEventListener('input', () => {
+    state.previewOk = false;
+    output.classList.add('is-stale');
+    setStatus('Settings changed');
+    summary.textContent = 'The settings changed. Generate the free preview again before buying.';
+    setBuyState();
+  });
 
   buy.addEventListener('click', async () => {
     if (!state.previewOk || state.checkoutPending) return;
     state.checkoutPending = true; setBuyState();
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    let response, data = null;
     try {
-      const response = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: 'export', design: { outline: state.outline, ...readOptions() } }) });
-      const data = await response.json();
-      if (!response.ok || !data.checkoutUrl) throw new Error(data.error || 'Checkout could not be opened.');
+      try { response = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: controller.signal, body: JSON.stringify({ product: 'export', design: { outline: state.outline, ...readOptions() } }) }); }
+      catch (error) { throw new Error(error?.name === 'AbortError' ? 'Opening checkout took too long. Check your connection and try again.' : 'Checkout could not be reached. Check your connection and try again.'); }
+      if ((response.headers.get('content-type') || '').includes('application/json')) { try { data = await response.json(); } catch { data = null; } }
+      if (!response.ok || !data?.checkoutUrl) throw new Error(data?.error || 'Checkout is not available right now. Please try again.');
+      state.checkoutPending = false;
       window.location.assign(data.checkoutUrl);
     } catch (error) {
-      state.checkoutPending = false; payStatus.textContent = error.message || 'Checkout could not be opened. Please try again.'; setBuyState(); payStatus.textContent = error.message || 'Checkout could not be opened. Please try again.';
-    }
+      state.checkoutPending = false; setBuyState();
+      payStatus.textContent = error.message || 'Checkout could not be opened. Please try again.';
+      console.error('Checkout handoff failed', { message: error?.message });
+    } finally { window.clearTimeout(timer); }
   });
 
-  fetch('/api/config', { cache: 'no-store' }).then(r => r.json()).then(c => { state.paymentMode = c.mode; setBuyState(); }).catch(() => { state.paymentMode = 'unavailable'; setBuyState(); });
-  useOutline(sampleOutline('heart'), 'original heart sample');
+  fetch('/api/config', { cache: 'no-store' }).then(r => {
+    if (!r.ok) throw new Error('Config unavailable');
+    return r.json();
+  }).then(c => {
+    const mode = ['live', 'test'].includes(c.mode) ? c.mode : 'unavailable';
+    const product = Array.isArray(c.products) ? c.products.find(p => p.key === 'export') : null;
+    state.paymentMode = ['live', 'test'].includes(mode) && !product?.available ? 'unconfigured' : mode;
+    state.paymentAvailable = Boolean(product?.available);
+    setBuyState();
+  }).catch(() => { state.paymentMode = 'unavailable'; state.paymentAvailable = false; setBuyState(); });
+  useOutline(sampleOutline('heart'), 'original heart sample', false, 'heart');
 </script>

@@ -1,16 +1,16 @@
-﻿import { WaffoPancake } from '@waffo/pancake-ts';
-import { json, validIntent, allowRate, paymentMode, productFor, designKey } from '../_lib/payments.js';
+import { WaffoPancake } from '@waffo/pancake-ts';
+import { json, validIntent, allowRate, paymentMode, productFor, designKey, readLimitedText, TIMES } from '../_lib/payments.js';
 import { buildCutterMesh, GeometryError } from '../../src/lib/geometry.js';
 
 export async function onRequestPost({ request, env }) {
   const mode = paymentMode(env);
   if (mode === 'disabled') return json({ ok: false, error: 'Checkout is not active.' }, 503);
   if (!(await allowRate(env, request, 'checkout', 10, 60))) return json({ ok: false, error: 'Too many checkout attempts. Wait a minute and try again.' }, 429);
-  const declaredLength = Number(request.headers.get('content-length') || 0);
-  if (declaredLength > 200000) return json({ ok: false, error: 'The outline is too large to submit.' }, 413);
+  const limited = await readLimitedText(request, 200000);
+  if (limited.tooLarge) return json({ ok: false, error: 'The outline is too large to submit.' }, 413);
 
   let body;
-  try { body = await request.json(); } catch { return json({ ok: false, error: 'Invalid request body.' }, 400); }
+  try { body = JSON.parse(limited.text); } catch { return json({ ok: false, error: 'Invalid request body.' }, 400); }
   const product = productFor(env, body?.product);
   if (!product) return json({ ok: false, error: 'Unknown product.' }, 400);
   const source = body?.design;
@@ -19,7 +19,8 @@ export async function onRequestPost({ request, env }) {
   if (source.outline.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > 1e7 || Math.abs(p[1]) > 1e7)) return json({ ok: false, error: 'The outline contains invalid coordinates.' }, 400);
   try { buildCutterMesh(source.outline, options); } catch (error) {
     if (error instanceof GeometryError) return json({ ok: false, error: error.message, code: error.code }, 422);
-    throw error;
+    console.error('Unexpected geometry failure during checkout validation', { message: error?.message });
+    return json({ ok: false, error: 'That outline could not be turned into a reliable cutter. Try a simpler shape or different dimensions.' }, 422);
   }
 
   const intent = crypto.randomUUID();
@@ -31,19 +32,20 @@ export async function onRequestPost({ request, env }) {
     createdAt: new Date().toISOString(), designId: intent,
   };
   try {
-    // Pending orders expire after 24h. The design stays available for 30 days for a paid download.
-    await env.ORDERS.put(`intent:${intent}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 });
-    await env.ORDERS.put(designKey(intent), JSON.stringify(design), { expirationTtl: 60 * 60 * 24 * 30 });
+    // Pending records cover late webhooks. The design gets its real 30-day window
+    // when the signed payment arrives; an abandoned design never lives that long.
+    await env.ORDERS.put(`intent:${intent}`, JSON.stringify(record), { expirationTtl: TIMES.pendingSeconds });
+    await env.ORDERS.put(designKey(intent), JSON.stringify(design), { expirationTtl: TIMES.designPendingSeconds });
     const client = new WaffoPancake({ merchantId: env.WAFFO_MERCHANT_ID, privateKey: env.WAFFO_PRIVATE_KEY, environment: mode === 'live' ? 'prod' : 'test' });
     const origin = new URL(request.url).origin;
     const session = await client.checkout.createSession({
-      productId: product.productId, currency: 'USD', successUrl: `${origin}/success/?intent=${intent}`,
+      productId: product.productId, currency: 'USD', successUrl: `${origin}/success/?intent=${intent}`, expiresInSeconds: TIMES.sessionSeconds,
       metadata: { intent_id: intent, product: product.key }, orderMerchantExternalId: intent,
     });
     if (!session.checkoutUrl || !/^https:\/\//.test(session.checkoutUrl)) throw new Error('Checkout URL missing');
     record.sessionId = session.sessionId || null;
     record.expiresAt = session.expiresAt || null;
-    await env.ORDERS.put(`intent:${intent}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 });
+    await env.ORDERS.put(`intent:${intent}`, JSON.stringify(record), { expirationTtl: TIMES.pendingSeconds });
     return json({ ok: true, intent, checkoutUrl: session.checkoutUrl, expiresAt: session.expiresAt || null });
   } catch (error) {
     console.error('Waffo checkout creation failed', { status: error?.status, code: error?.code, message: error?.message });

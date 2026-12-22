@@ -68,6 +68,10 @@ import { SITE } from '../lib/pilot.mjs';
             intro.textContent = 'Waffo has confirmed your $10 payment. This download was generated from the outline and settings in the preview you paid for.';
             addDownload();
             if (data.mode === 'test') appendNote('This confirmation comes from Waffo test mode. It does not represent a live sale.');
+          } else if (data.paid && !data.downloadable) {
+            title.textContent = data.deliveryState === 'closed' ? 'Payment received — downloads are paused' : data.deliveryState === 'expired' ? 'Payment received — the download window has ended' : 'Payment received — this file is not available here';
+            intro.textContent = data.deliveryMessage || 'Waffo confirmed the payment, but this environment cannot release the STL. Keep this order link and email support for help.';
+            paragraph('Email ' + (contactEmail || 'Cutterbase support') + ' with the reference above if you need help. This page will not keep polling because the payment is already confirmed.');
           } else if (data.status === 'refunded') {
             title.textContent = 'This order has been refunded';
             intro.textContent = 'The payment record is marked refunded. The STL download is no longer available. Your card issuer or Waffo receipt shows the return separately.';

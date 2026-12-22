@@ -8,6 +8,15 @@ export const PRODUCTS = {
   },
 };
 
+// A checkout session lives for one hour. Pending records survive late signed webhooks
+// for seven days; a paid design is deliberately renewed to run thirty days from payment.
+export const TIMES = {
+  sessionSeconds: 60 * 60,
+  pendingSeconds: 60 * 60 * 24 * 7,
+  designPendingSeconds: 60 * 60 * 24 * 7,
+  designPaidSeconds: 60 * 60 * 24 * 30,
+};
+
 export function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -19,9 +28,11 @@ export function validIntent(value) {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
+// Signed Waffo amounts are decimal display strings. Do not coerce arrays, booleans,
+// hex strings or arbitrary numbers to money.
 export function money(value) {
-  const number = Number(value);
-  return Number.isFinite(number) ? number.toFixed(2) : null;
+  if (typeof value !== 'string' || !/^(?:0|[1-9]\d{0,9})\.\d{2}$/.test(value)) return null;
+  return value;
 }
 
 export function paymentMode(env) {
@@ -42,11 +53,40 @@ export function productFor(env, key) {
   return productId ? { ...product, productId } : null;
 }
 
-export function publicOrder(record) {
+export function revokedKey(intent) { return `revoked:${intent}`; }
+export function refundOrderKey(orderId) { return `refund-order:${orderId}`; }
+export function designKey(intent) { return `design:${intent}`; }
+
+// One eligibility function for both the order status page and the actual STL response.
+export function deliveryState(record, env, { revoked = false, designExists = true } = {}) {
+  if (revoked || record?.status === 'refunded') return 'refunded';
+  if (!record || record.status !== 'paid') return record?.status === 'pending' ? 'pending' : 'unpaid';
+  const mode = paymentMode(env);
+  if (mode === 'disabled') return 'closed';
+  const expected = mode === 'live' ? 'prod' : 'test';
+  if (record.mode !== expected || record.webhookEnvironment !== expected || record.productKey !== 'export' || !record.designId) return 'unavailable';
+  if (!designExists) return 'expired';
+  return 'ready';
+}
+
+export function deliveryMessage(state) {
+  switch (state) {
+    case 'refunded': return 'This order was refunded; its download is no longer available.';
+    case 'pending': return 'Payment has not been confirmed for this order.';
+    case 'closed': return 'File delivery is temporarily closed. Keep this order link and try again once downloads reopen.';
+    case 'unavailable': return 'This order cannot be downloaded from this checkout environment.';
+    case 'expired': return 'The 30-day download window has ended. Email hello@cutterbase.com with your reference if you need help.';
+    case 'unpaid': return 'This order has no paid STL file.';
+    default: return null;
+  }
+}
+
+export function publicOrder(record, env, { revoked = false, designExists = true } = {}) {
   const product = PRODUCTS[record.productKey];
+  const state = deliveryState(record, env, { revoked, designExists });
   return {
-    status: record.status,
-    paid: record.status === 'paid',
+    status: state === 'refunded' ? 'refunded' : record.status,
+    paid: record.status === 'paid' && state !== 'refunded',
     product: record.productKey,
     label: product?.name || record.productName || 'Cutterbase order',
     amount: record.amount,
@@ -55,14 +95,42 @@ export function publicOrder(record) {
     mode: record.mode || null,
     createdAt: record.createdAt || null,
     paidAt: record.paidAt || null,
-    downloadable: record.productKey === 'export' && record.status === 'paid' && Boolean(record.designId),
+    downloadable: state === 'ready',
+    deliveryState: state,
+    deliveryMessage: deliveryMessage(state),
   };
 }
 
-export function revokedKey(intent) { return `revoked:${intent}`; }
-export function designKey(intent) { return `design:${intent}`; }
+// Read at most maxBytes of the real request stream. Content-Length may be absent or false.
+export async function readLimitedText(request, maxBytes) {
+  const declared = Number(request.headers.get('content-length') || 0);
+  if (declared > maxBytes) return { tooLarge: true, text: '' };
+  if (!request.body) return { tooLarge: false, text: '' };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return { tooLarge: true, text: '' };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return { tooLarge: false, text: new TextDecoder().decode(bytes) };
+}
 
-// Best-effort KV counter. It never stores the raw IP address.
+// Best-effort KV counter. It never stores the raw IP address. This is a speed bump,
+// not an atomic rate limiter; production should also keep Cloudflare edge protections on.
 export async function allowRate(env, request, scope, limit, windowSeconds) {
   try {
     const ip = request.headers.get('cf-connecting-ip') || 'unknown';
@@ -74,7 +142,8 @@ export async function allowRate(env, request, scope, limit, windowSeconds) {
     if (current >= limit) return false;
     await env.ORDERS.put(key, String(current + 1), { expirationTtl: Math.max(60, windowSeconds * 2) });
     return true;
-  } catch {
-    return true;
+  } catch (error) {
+    console.warn('Rate-limit store unavailable', { scope, message: error?.message });
+    return false;
   }
 }

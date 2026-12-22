@@ -1,4 +1,4 @@
-import { json, validIntent, publicOrder, revokedKey } from '../_lib/payments.js';
+import { json, validIntent, publicOrder, revokedKey, designKey, deliveryState } from '../_lib/payments.js';
 
 export async function onRequestGet({ request, env }) {
   const intent = new URL(request.url).searchParams.get('intent');
@@ -7,8 +7,11 @@ export async function onRequestGet({ request, env }) {
   if (!raw) return json({ ok: false, error: 'Order not found or expired.' }, 404);
   const record = JSON.parse(raw);
   // A revocation tombstone is terminal and outlives an older paid record.
-  if (await env.ORDERS.get(revokedKey(intent))) record.status = 'refunded';
-  return json({ ok: true, ...publicOrder(record) }, 200, { 'cache-control': 'no-store' });
+  const revoked = Boolean(await env.ORDERS.get(revokedKey(intent)));
+  if (revoked) record.status = 'refunded';
+  let designExists = true;
+  if (deliveryState(record, env, { revoked }) === 'ready') designExists = Boolean(await env.ORDERS.get(designKey(intent)));
+  return json({ ok: true, ...publicOrder(record, env, { revoked, designExists }) }, 200, { 'cache-control': 'no-store' });
 }
 
 export async function onRequest() { return json({ ok: false, error: 'Method not allowed. Use GET.' }, 405); }
