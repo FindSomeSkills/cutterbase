@@ -1,5 +1,5 @@
 import { verifyWebhook } from '@waffo/pancake-ts';
-import { validIntent, productFor, money, readLimitedText } from '../../_lib/payments.js';
+import { validIntent, productFor, money, paymentMatches, readLimitedText } from '../../_lib/payments.js';
 import { storeFor } from '../../_lib/store.js';
 
 function ok(text = 'OK', status = 200) {
@@ -64,7 +64,7 @@ export async function processVerifiedEvent(event, env) {
         return ok('Order needs review', 500);
       }
       const paidAmount = money(data.chargedAmount ?? data.amount);
-      if (data.productName !== product.productName || String(data.currency || '').toUpperCase() !== 'USD' || paidAmount !== product.amount) {
+      if (data.productName !== product.productName || String(data.currency || '').toUpperCase() !== 'USD' || !paymentMatches(data, product.amount)) {
         await anomaly(store, event, 'order-mismatch', { intent, productName: data.productName || null, currency: data.currency || null, amount: data.chargedAmount ?? data.amount ?? null });
         return ok('Order needs review', 500);
       }
@@ -93,6 +93,10 @@ export async function processVerifiedEvent(event, env) {
       }
       if (updated?.status === 'paid') {
         await anomaly(store, event, 'second-order-for-intent', { intent, originalOrderId: updated.orderId });
+        return ok('Order needs review', 500);
+      }
+      if (orderId && await store.getOrderIntent(orderId) && await store.getOrderIntent(orderId) !== intent) {
+        await anomaly(store, event, 'order-map-conflict', { intent, orderId, originalIntent: await store.getOrderIntent(orderId) });
         return ok('Order needs review', 500);
       }
       return ok('Retry later', 500);
@@ -136,9 +140,11 @@ export async function onRequestPost({ request, env }) {
   const raw = limited.text;
   let event;
   try {
-    // The SDK checks the signature for both environments. Which payments may be granted
-    // is checked separately; refunds must remain recordable in every mode.
-    event = verifyWebhook(raw, signature);
+    // Pin the verification key to the event's declared environment. Without this, the SDK
+    // tries prod then test keys, so a leaked test key could sign a payload claiming prod.
+    const claimedMode = JSON.parse(raw)?.mode;
+    if (!['test', 'prod'].includes(claimedMode)) return ok('Invalid event environment', 400);
+    event = verifyWebhook(raw, signature, { environment: claimedMode });
   } catch {
     console.warn('Waffo webhook signature rejected');
     return ok('Invalid signature', 401);

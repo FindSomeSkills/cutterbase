@@ -120,12 +120,13 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     }
   }
   function setBuyState() {
-    const canBuy = state.previewOk && !state.checkoutPending && ['test', 'live'].includes(state.paymentMode) && state.paymentAvailable;
+    const canBuy = state.previewOk && !state.sampleKind && !state.checkoutPending && ['test', 'live'].includes(state.paymentMode) && state.paymentAvailable;
     buy.disabled = !canBuy;
     buy.textContent = state.checkoutPending ? 'Opening secure checkout…' : 'Pay & download STL';
     updateSampleLink();
     if (state.checkoutPending) { payStatus.textContent = 'Creating a secure Waffo checkout for this exact design.'; return; }
     if (!state.previewOk) payStatus.textContent = 'Generate a valid preview first. You can try it free.';
+    else if (state.sampleKind) payStatus.textContent = 'This is one of the original samples, so its STL is free above. Load your own SVG to unlock the $10 custom export.';
     else if (state.paymentMode === 'live' && state.paymentAvailable) payStatus.textContent = 'Secure checkout by Waffo. After payment, your STL downloads from the confirmed order page.';
     else if (state.paymentMode === 'test' && state.paymentAvailable) payStatus.textContent = 'Waffo is in test mode. No real charge will be made.';
     else if (state.paymentMode === 'unconfigured') payStatus.textContent = 'Checkout is not configured yet. Free previews still work.';

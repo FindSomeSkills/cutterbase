@@ -80,7 +80,12 @@ import { SITE } from '../lib/pilot.mjs';
             title.textContent = 'Waiting for Waffo to confirm';
             intro.textContent = 'The checkout was opened, but the signed payment confirmation has not arrived yet. This page will check again briefly.';
             if (attempts++ < 12) setTimeout(flow, 3000);
-            else paragraph('Still pending. Check your Waffo receipt first, then email ' + (contactEmail || 'Cutterbase support') + ' with the reference above if you were charged.');
+            else {
+              paragraph('Still pending. Check your Waffo receipt first, then email ' + (contactEmail || 'Cutterbase support') + ' with the reference above if you were charged.');
+              const retry = document.createElement('button'); retry.id = 'check-order-again'; retry.type = 'button'; retry.className = 'button button-small'; retry.textContent = 'Refresh order status';
+              retry.addEventListener('click', () => { attempts = 0; intro.textContent = 'Asking Cutterbase for the latest signed payment record.'; retry.remove(); flow(); });
+              next.appendChild(retry);
+            }
           }
         })
         .catch(() => { title.textContent = 'Could not reach the order check'; intro.textContent = 'Check your connection and reload this page. Your payment record is not stored in this browser.'; });

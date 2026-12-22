@@ -2,7 +2,7 @@
 // The async adapter below matches the subset of D1 used by functions/_lib/store.js.
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { paymentMode, money, PRODUCTS, TIMES } from '../functions/_lib/payments.js';
+import { paymentMode, money, paymentMatches, toCents, PRODUCTS, TIMES } from '../functions/_lib/payments.js';
 import { SCHEMA, storeFor } from '../functions/_lib/store.js';
 import { processVerifiedEvent } from '../functions/api/webhook/waffo.js';
 import { onRequestGet as readOrder } from '../functions/api/order.js';
@@ -39,6 +39,10 @@ const publicOrder=async(id=intent,currentEnv=env)=>(await readOrder({request:new
 
 assert.equal(paymentMode(env),'test'); assert.equal(paymentMode({...env,PAYMENT_MODE:'live',WAFFO_ENVIRONMENT:'prod',PAYMENT_COPY_READY:'true'}),'live'); assert.equal(TIMES.sessionSeconds,3600);
 assert.equal(money('10.00'),'10.00'); for(const bad of ['10','10.004','0xa','1e1','',true,[10],{},null]) assert.equal(money(bad),null);
+assert.equal(toCents('10.81'),1081); assert.equal(toCents('10.004'),null); assert.equal(toCents('0xa'),null);
+assert.equal(paymentMatches({chargedAmount:'10.00',taxAmount:'0.00'},'10.00'),true);
+assert.equal(paymentMatches({chargedAmount:'10.81',taxAmount:'0.81',listPrice:{subtotal:'10.00',taxAmount:'0.81',total:'10.81',discountAmount:'0.00'}},'10.00'),true,'tax-exclusive $10 product with $0.81 tax must unlock');
+for(const bad of [{chargedAmount:'10.00',taxAmount:'0.81'},{chargedAmount:'10.81',taxAmount:'0.80'},{chargedAmount:'10.81',listPrice:{subtotal:'9.00',taxAmount:'0.81',total:'10.81'}},{chargedAmount:'10.81',taxAmount:'0.81',listPrice:{subtotal:'10.00',taxAmount:'0.81',total:'10.81',discountAmount:'1.00'}}]) assert.equal(paymentMatches(bad,'10.00'),false,JSON.stringify(bad));
 
 await addIntent();
 assert.equal((await readFile({request:new Request(fileUrl(intent)),env})).status,402);
@@ -50,6 +54,12 @@ let file=await readFile({request:new Request(fileUrl(intent)),env}); assert.equa
 
 // Duplicate and conflicting orders cannot overwrite the paid record or its time.
 const paidAt=rec.paidAt; assert.equal((await processVerifiedEvent(event(intent,{}),env)).status,200); assert.equal((await store.getIntent(intent)).paidAt,paidAt);
+// A buyer in a taxed jurisdiction pays more cash but still bought the $10.00 taxable subtotal.
+DB.reset(); await addIntent(); const taxed=event(); taxed.data.chargedAmount='10.81'; taxed.data.taxAmount='0.81'; taxed.data.listPrice={subtotal:'10.00',taxAmount:'0.81',total:'10.81',listTotal:'10.81',discountAmount:'0.00'};
+assert.equal((await processVerifiedEvent(taxed,env)).status,200); let taxedRec=await store.getIntent(intent); assert.equal(taxedRec.status,'paid'); assert.equal(taxedRec.paidAmount,'10.81');
+let taxedFile=await readFile({request:new Request(fileUrl(intent)),env}); assert.equal(taxedFile.status,200,'taxed buyer receives the STL'); await taxedFile.arrayBuffer();
+// Restore the normal paid fixture for later conflict checks.
+DB.reset(); await addIntent(); assert.equal((await processVerifiedEvent(event(),env)).status,200); rec=await store.getIntent(intent);
 assert.equal((await processVerifiedEvent({...event(intent,{orderId:'ORD_other'}),eventId:'evt_other_order'},env)).status,500); assert.equal((await store.getIntent(intent)).orderId,'ORD_1');
 assert.equal((await processVerifiedEvent(refundEvent(),env)).status,200);
 rec=await store.getIntent(intent); assert.equal(rec.status,'refunded'); assert.ok(await store.getRevocation(intent)); assert.equal((await readFile({request:new Request(fileUrl(intent)),env})).status,403);
@@ -80,6 +90,14 @@ const shared=event(intent,{orderId:'ORD_A'}), rival=event(orphan,{orderId:'ORD_B
 rival.data.orderMetadata.intent_id=intent; rival.data.orderMerchantExternalId=intent;
 const races=await Promise.all([processVerifiedEvent(shared,env),processVerifiedEvent(rival,env)]); console.log('same-intent order race HTTP',races.map(r=>r.status)); rec=await store.getIntent(intent); assert.equal(rec.status,'paid'); assert.ok(['ORD_A','ORD_B'].includes(rec.orderId));
 assert.equal(await store.getOrderIntent(rec.orderId),intent); assert.equal(await store.getOrderIntent(rec.orderId==='ORD_A'?'ORD_B':'ORD_A'),null);
+
+// A second intent cannot join an order id already owned by another intent; a later order-only refund still finds the owner.
+DB.reset(); await addIntent(); await addIntent(orphan);
+assert.equal((await processVerifiedEvent(event(intent,{orderId:'ORD_SHARED'}),env)).status,200);
+assert.equal((await processVerifiedEvent(event(orphan,{orderId:'ORD_SHARED'}),env)).status,500);
+assert.equal((await store.getIntent(orphan)).status,'pending'); assert.equal(await store.getOrderIntent('ORD_SHARED'),intent);
+assert.equal((await processVerifiedEvent({storeId:env.WAFFO_STORE_ID,mode:'test',eventType:'refund.succeeded',eventId:'evt_shared_refund',data:{orderId:'ORD_SHARED',refundedAmount:'10.00'}},env)).status,200);
+assert.equal((await store.getIntent(intent)).status,'refunded'); assert.equal((await store.getIntent(orphan)).status,'pending');
 
 // Refund racing payment: regardless of which batch reaches SQLite first, final state is revoked.
 DB.reset(); await addIntent(); const refundRace=refundEvent(intent,{eventId:'evt_race_refund'}); await Promise.all([processVerifiedEvent(event(intent,{orderId:'ORD_RACE'}),env),processVerifiedEvent(refundRace,env)]);

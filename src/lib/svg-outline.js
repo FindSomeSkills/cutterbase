@@ -60,7 +60,7 @@ export function parseSvgOutline(svgText) {
     const node = nodes[0];
     const pathData = node.getAttribute('d') || '';
     if (node.localName === 'path' && countSubpaths(pathData) !== 1) throw new OutlineError('SVG_MULTIPLE', 'This path contains more than one outline. Export one closed outline without holes or inner details.');
-    if (node.localName === 'path' && !/z\s*$/i.test(pathData.trim())) throw new OutlineError('SVG_OPEN', 'The path is open. End it explicitly with Z so it can become a cutter wall.');
+    if (node.localName === 'path' && !/z\s*$/i.test(pathData.trim())) throw new OutlineError('SVG_OPEN', 'The path is open. In your design app, join the last point to the first and export the outline as a closed path. If you edit SVG text, make sure the path ends with Z.');
     const total = node.getTotalLength();
     if (!Number.isFinite(total) || total <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'The outline has no measurable length.');
     const matrix = node.getCTM();

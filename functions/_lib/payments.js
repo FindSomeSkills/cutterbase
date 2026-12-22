@@ -35,6 +35,32 @@ export function money(value) {
   return value;
 }
 
+export function toCents(value) {
+  if (typeof value !== 'string' || !/^(?:0|[1-9]\d{0,9})(?:\.\d{2})?$/.test(value)) return null;
+  const [whole, fraction = ''] = value.split('.');
+  const cents = Number(whole) * 100 + Number((fraction + '00').slice(0, 2));
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
+// Waffo product prices are tax-exclusive. The signed payment's chargedAmount is the
+// actual cash collected, including tax. Verify the product subtotal and the tax line
+// separately instead of demanding that a taxed buyer happened to pay exactly $10.00.
+export function paymentMatches(data, expectedAmount) {
+  const expected = toCents(expectedAmount);
+  const charged = toCents(data?.chargedAmount ?? data?.amount);
+  if (expected === null || charged === null) return false;
+  const tax = toCents(data?.taxAmount ?? '0.00');
+  if (tax === null || tax < 0 || charged !== expected + tax) return false;
+  const price = data?.listPrice;
+  if (price && typeof price === 'object') {
+    if (price.subtotal != null && toCents(price.subtotal) !== expected) return false;
+    if (price.taxAmount != null && toCents(price.taxAmount) !== tax) return false;
+    if (price.total != null && toCents(price.total) !== charged) return false;
+    if (price.discountAmount != null && toCents(price.discountAmount) !== 0) return false;
+  }
+  return true;
+}
+
 export function paymentMode(env) {
   if (env.PAYMENT_MODE === 'test' && env.WAFFO_ENVIRONMENT === 'test') return 'test';
   // Changing an environment name alone must never start charging.
