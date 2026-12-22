@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { SITE } from '../src/lib/pilot.mjs';
 import { INDEXABLE_PAGES, PRIVATE_PAGES, INDEX_ROBOTS, NOINDEX_ROBOTS } from '../src/lib/indexing.mjs';
 import { onRequest as middleware } from '../functions/_middleware.js';
+import { CUTTERBASE_FAQ } from '../src/lib/cutterbase-facts.mjs';
 
 const root = process.cwd(), dist = join(root, 'dist'), check = join(root, '.check');
 mkdirSync(check, { recursive: true });
@@ -108,6 +109,31 @@ else {
   if (successResponse.headers.get('x-robots-tag') !== NOINDEX_ROBOTS) no('Middleware missing success noindex', successResponse.headers.get('x-robots-tag') || 'absent');
   if (failed.length === beforeHeaderChecks) yes('Global X-Robots-Tag removed; success headers stay scoped noindex in static headers and Functions middleware');
 }
+{
+  const home = readFileSync(join(dist, 'index.html'), 'utf8');
+  const homeText = home.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const blocks = [...home.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  if (blocks.length !== 1) no('Homepage structured data block count', String(blocks.length));
+  try {
+    const data = JSON.parse(blocks[0]?.[1] || '{}');
+    const graph = data['@graph'] || [];
+    const types = graph.map(item => item['@type']);
+    for (const type of ['Organization', 'WebSite', 'WebPage', 'SoftwareApplication', 'FAQPage']) if (!types.includes(type)) no('Homepage structured data type', type);
+    const app = graph.find(item => item['@type'] === 'SoftwareApplication');
+    if (app?.offers?.price !== '10.00' || app?.offers?.priceCurrency !== 'USD') no('Structured price mismatch', JSON.stringify(app?.offers));
+    if (JSON.stringify(data).match(/"aggregateRating"|"review"|"reviewRating"/)) no('Unsupported review/rating markup', 'homepage');
+    const faq = graph.find(item => item['@type'] === 'FAQPage')?.mainEntity || [];
+    if (faq.length !== CUTTERBASE_FAQ.length) no('FAQ markup count', String(faq.length));
+    for (const item of CUTTERBASE_FAQ) {
+      if (!homeText.includes(item.question) || !homeText.includes(item.answer)) no('FAQ answer must be visible', item.question);
+      if (!faq.some(entry => entry.name === item.question && entry.acceptedAnswer?.text === item.answer)) no('FAQ markup mismatch', item.question);
+    }
+    if (failed.every(item => !item.startsWith('Homepage structured') && !item.startsWith('Structured price') && !item.startsWith('Unsupported review') && !item.startsWith('FAQ'))) yes('Homepage facts, FAQ copy and JSON-LD agree; price USD 10.00; no invented ratings/reviews');
+  } catch (error) { no('Homepage JSON-LD parse', error.message); }
+}
+const llmsFile = join(dist, 'llms.txt');
+if (!existsSync(llmsFile) || !readFileSync(llmsFile, 'utf8').includes(`Canonical site: ${SITE.origin}/`)) no('llms.txt fact sheet', llmsFile);
+else yes('llms.txt fact sheet copied to build');
 for (const icon of ['favicon.svg', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png']) if (!existsSync(join(dist, icon)) || statSync(join(dist, icon)).size < 100) no('Missing icon', icon);
 yes('Icons present in build');
 

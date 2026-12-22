@@ -1,0 +1,24 @@
+# Cutterbase
+
+> Cutterbase is a browser cookie cutter maker. It turns one closed SVG outline into a watertight cookie cutter mesh and exports a binary STL in millimetres. A free preview runs in the browser; a custom STL export costs $10.00 USD before tax, paid once through Waffo.
+
+Canonical site: https://cutterbase.com/
+Facts reviewed: 2026-12-23
+
+## Core pages
+
+- [Cookie cutter maker](https://cutterbase.com/maker/): load one closed SVG outline, set finished width, wall thickness and height, preview the mesh, then export from a paid order.
+- [Pricing](https://cutterbase.com/pricing/): free browser preview and three free original sample STLs; $10.00 USD before applicable tax for one custom binary STL export. No subscription.
+- [Contact](https://cutterbase.com/contact/): support email hello@cutterbase.com.
+- [Terms](https://cutterbase.com/terms/): purchase, licence, refunds and printing limits.
+- [Privacy](https://cutterbase.com/privacy/): what stays in the browser, what is stored for a paid order and which processors are used.
+
+## Product facts
+
+- Input: one closed, non-self-crossing SVG outline with no holes, containing one path, polygon, rectangle, circle or ellipse. No photo or bitmap tracing; PNG and JPG are not accepted as input.
+- Controls: finished width 20–300 mm, wall thickness 0.8–3 mm, height 5–30 mm. Extreme aspect ratios, outlines that collapse when the wall is offset, open paths and self-intersections are refused.
+- Output: a binary STL in millimetres, generated from the same geometry as the preview. The mesh check requires every edge to join two triangles consistently.
+- Free tier: unlimited browser previews, plus free STL downloads of the original heart, star and round samples at the chosen settings. Uploaded custom outlines need the paid export.
+- Paid export: $10.00 USD before tax, once, for one outline and one set of settings. Waffo is the merchant of record and shows any applicable tax at checkout. Only Waffo's signed payment confirmation marks an order paid. The download stays available for 30 days.
+- After payment: Cutterbase regenerates the STL from the stored design snapshot. A refund or chargeback revokes access.
+- Scope: the checker verifies geometry, not print quality, food safety or a successful cut with every printer, filament or recipe. No physical cutter is shipped and no manual redraw service is offered.

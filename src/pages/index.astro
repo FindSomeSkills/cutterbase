@@ -2,6 +2,7 @@
 import Pilot from '../layouts/Pilot.astro';
 import { SITE } from '../lib/pilot.mjs';
 import { buildCutterMesh, sampleOutline } from '../lib/geometry.js';
+import { CUTTERBASE_FAQ, homeStructuredData } from '../lib/cutterbase-facts.mjs';
 
 const title = 'Cutterbase — cookie cutter STL maker for your own artwork';
 const description = 'Turn one closed SVG outline into a watertight cookie cutter STL. Preview it free in your browser; download the printable file for $10 once.';
@@ -16,14 +17,16 @@ const samples = ['heart', 'star', 'round'].map((kind, index) => {
   return { kind, name: names[kind], path, index, stats: mesh.stats, viewBox: `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}` };
 });
 const hero = samples[0];
+const structuredDataJson = JSON.stringify(homeStructuredData()).replace(/</g, '\\u003c');
 ---
 <Pilot {title} {description} path="/" indexable>
+  <script type="application/ld+json" set:html={structuredDataJson} />
   <div class="home-wrap container">
     <section class="home-hero" aria-labelledby="page-title">
       <div class="hero-copy">
         <p class="hero-eyebrow">Cookie cutter maker · SVG to STL</p>
         <h1 id="page-title">Turn your artwork into a <span class="hl">cookie cutter</span> STL</h1>
-        <p class="lede">Upload one closed SVG outline. Cutterbase builds a watertight cutter wall and gives you a printable binary STL in millimetres.</p>
+        <p class="lede">Cutterbase is a browser cookie cutter maker. Load one closed, non-self-crossing SVG outline without holes, set the finished size in millimetres and export a watertight binary STL. It does not trace photos or accept PNG/JPG images.</p>
         <div class="hero-pills" aria-label="Tool facts"><span>SVG in</span><span>STL out</span><span>millimetres</span><span>watertight mesh</span></div>
         <div class="hero-actions">
           <a class="button button-glow" href="/maker/">Open the cookie cutter maker <span aria-hidden="true">→</span></a>
@@ -80,10 +83,12 @@ const hero = samples[0];
       </div>
     </section>
 
-    <section class="home-section home-notes" aria-labelledby="limits-title">
-      <p class="eyebrow">Before you make one</p>
-      <h2 id="limits-title">A small tool with a clear job</h2>
-      <p>Use one closed, non-crossing outline. Open paths, several shapes and photos are refused rather than guessed. The checker reports geometry; it does not promise that every printer or material will cut perfectly.</p>
+    <section class="home-section home-notes home-faq" id="answers" aria-labelledby="answers-title">
+      <p class="eyebrow">Straight answers</p>
+      <h2 id="answers-title">What Cutterbase can do</h2>
+      <div class="home-faq-grid">
+        {CUTTERBASE_FAQ.map(item => <div><h3>{item.question}</h3><p>{item.answer}</p></div>)}
+      </div>
       <p>Questions or a problem with a download? Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
     </section>
   </div>
