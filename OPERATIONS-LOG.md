@@ -109,3 +109,13 @@ T0 固定的公开 TDH（题目、描述、H1、canonical 全部存在 `t0/summa
 用户桌面的 `happy-face.svg` 是一个 stroke-only 线稿图标：有一个未闭合的 smile path、两个零长度 line 眼睛和一个 circle，共多个可见元素，不是一个闭合实心轮廓。生产复现：上传后系统本来正确拒绝，原文提示为 “This SVG contains more than one shape…”；但点击 “Generate free preview” 后该具体原因被通用提示 “Choose a sample or load a valid SVG outline first.” 覆盖，按钮也仍可点，导致用户以为按钮没反应。**几何没有崩溃，是错误状态被下一次点击丢掉的产品 bug；该文件本身不符合输入格式，仍不能生成 STL，也没有被静默当成圆形成功。**
 
 提交 `11d0018` 修复：无有效轮廓时禁用 Generate 并改成 “Fix the outline to generate”，保留并再次展示最近一次拒绝原因，把错误框滚到视区并聚焦；重新上传/选择有效轮廓会恢复按钮和预览。多元素拒绝文案补充 “one closed, filled outline” 及 line icon 转为 filled silhouette 的指引。新增回归检查覆盖真实形态的 happy-face 线稿：拒绝原因具体且点击/提交重试后不丢失、无效时不能生成、再上传有效多边形后恢复预览和购买按钮；此前新检查 5 项红，修复后全绿。`npm test`、`npm run verify` 全过；生产回测原文件得到上述明确提示且 `generateButton.disabled=true`，随后有效三角形可正常生成，无浏览器报错。最终 `check-live` 44/44，配置仍 live/available；证据在 `ops-evidence/2026-12-23/happy-face-bug/` 与 `t0-v3/`。
+
+### 2026-12-23 ｜ 扩大 SVG 兼容范围：多轮廓、重叠合并与复合路径
+
+用户反馈“功能太单薄、对输入文件要求太多”。提交 `781e7e0` 把输入从“单个闭合轮廓”扩为“一个或多个按实心区域画的闭合轮廓”，旧的单轮廓设计、样例与旧订单仍兼容：
+
+- 可以传多个 `path/polygon/rect/circle/ellipse`，也支持闭合的 `polyline`；一个 `<path>` 里的多个闭合子路径用 `svg-pathdata@9.0.0` 解析为多个轮廓。数字回到起点、未写 `Z` 的路径按实际闭合判断，不靠字符串末尾猜测。
+- 多轮廓以整幅作品的外接宽度作为 Finished width，保留相对位置和比例。重叠/包含的实心轮廓先做 Clipper 并集再向内偏移，避免交叉壳体；分离形状生成各自闭合的 cutter ring，同在一个毫米制二进制 STL。主要范围：整体宽 20–300 mm、壁厚 0.8–3 mm、高 5–30 mm；最多48个轮廓/4000采样点，防超大请求。
+- 对常见轮廓/洞：实心区域取并集，嵌套的孔轮廓按实心剪影填平，不生成浮雕或内部细节。无面积直线、开放路径、独立描边线稿、位图照片仍需转成闭合实心轮廓；happy-face.svg 的开放 smile stroke 仍被拒绝。不把描边框或普通图片冒充已支持。
+
+验证：`test-geometry` 新测两个分离方块→2部分且水密、重叠方块→并集1部分、嵌套轮廓面积等于外轮廓；`verify` 在真实浏览器测多元素、多子路径含相对 `m`、数字闭合、闭合 polyline、重叠合并、`line` 不静默丢弃与旧拒绝回归。`npm test`、`npm run verify` 全过。部署后匿名 HTTP/Playwright 回读：`/api/config` 仍 live/available，`check-live` 44/44（`t0-v4`）；生产 maker 实测 `two-shapes.svg`→80.0×80.0mm/1536tri/4rings、`compound.svg`→2 shapes/64tri/watertight、`overlap.svg`→1 ring/96tri/watertight，另 numeric closure 与 closed polyline 均成功，无 JS 报错；截图和结果 `ops-evidence/2026-12-23/multi-shape-release/`。`/`、`/maker/` 的可见首段、FAQ、定价/条款/privacy/llms 已同步新的真实范围；title/meta description/H1/canonical 继续保持 T0 冻结。没有因为功能升级改动 payment mode，也没有新增真实收入证据。
