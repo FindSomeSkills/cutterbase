@@ -41,7 +41,8 @@ for (const file of files) {
   if (/[\u4e00-\u9fff]/.test(visible)) no('Chinese leaked to English page', rel);
   if (/Knowledge base|C:\\\\Users|\/Users\//.test(visible)) no('Local path leaked', rel);
   for (const token of forbidden) if (html.toLowerCase().includes(token.toLowerCase())) no('Old manual/credit wording remains', `${rel}: ${token}`);
-  for (const token of required[rel] || []) if (!html.includes(token)) no('Required software wording/control', `${rel}: ${token}`);
+  const readable = visible.replace(/\s+/g, ' ');
+  for (const token of required[rel] || []) if (!html.includes(token) && !readable.includes(token)) no('Required software wording/control', `${rel}: ${token}`);
   for (const m of html.matchAll(/href="([^"]+)"/g)) links.push({ from: rel, href: m[1] });
 }
 for (const { from, href } of links) {
@@ -139,6 +140,7 @@ for (const [name, viewport, url] of [
   ['desktop-maker.png', { width: 1440, height: 1120 }, '/maker/'],
   ['mobile-maker.png', { width: 390, height: 844 }, '/maker/'],
   ['desktop-pricing.png', { width: 1280, height: 1000 }, '/pricing/'],
+  ['dark-home.png', { width: 1440, height: 1100 }, '/?theme=dark'],
 ]) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: name.startsWith('mobile') ? 2 : 1 });
   const page = await context.newPage(); await page.goto(base + url, { waitUntil: 'networkidle' });

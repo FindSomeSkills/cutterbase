@@ -1,43 +1,90 @@
-﻿---
+---
 import Pilot from '../layouts/Pilot.astro';
 import { SITE } from '../lib/pilot.mjs';
+import { buildCutterMesh, sampleOutline } from '../lib/geometry.js';
+
 const title = 'Cutterbase — cookie cutter STL maker for your own artwork';
-const description = 'Upload one closed SVG outline, set the finished width and download a 3D-printable cookie cutter STL. Preview the geometry free in your browser; export is $10 once.';
+const description = 'Turn one closed SVG outline into a watertight cookie cutter STL. Preview it free in your browser; download the printable file for $10 once.';
+const options = { width: 96, thickness: 1.6, height: 14 };
+const names = { heart: 'Heart', star: 'Star', round: 'Round' };
+const samples = ['heart', 'star', 'round'].map((kind, index) => {
+  const mesh = buildCutterMesh(sampleOutline(kind), options);
+  const path = mesh.rings.map(ring => ring.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(3)} ${(-y).toFixed(3)}`).join(' ') + ' Z').join(' ');
+  const xs = mesh.rings.flat().map(p => p[0]), ys = mesh.rings.flat().map(p => -p[1]);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const pad = Math.max(maxX - minX, maxY - minY) * .06;
+  return { kind, name: names[kind], path, index, stats: mesh.stats, viewBox: `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}` };
+});
+const hero = samples[0];
 ---
 <Pilot {title} {description} path="/">
-  <section class="hero container" aria-labelledby="page-title">
-    <h1 id="page-title">Turn your artwork into a cookie cutter STL</h1>
-    <p class="standfirst">Upload one closed SVG outline. Cutterbase turns it into a watertight cutter wall and lets you download a binary STL in millimetres for your slicer.</p>
-    <p class="plain">No account. No upload queue. The preview runs in your browser, and you only pay $10 when you want the final file.</p>
-    <div class="hero-actions">
-      <a class="button" href="/maker/">Open the cookie cutter maker</a>
-      <a class="button-link" href="/pricing/">Free preview · $10 per export</a>
-    </div>
-    <p class="hero-facts">Runs in your browser · SVG in, STL out · millimetres</p>
-  </section>
-  <section class="section" aria-labelledby="what-title">
-    <div class="container">
-      <p class="section-label">What it does</p>
-      <div class="section-body">
-        <h2 id="what-title">From a flat outline to a cutter wall</h2>
-        <p>The maker reads a simple line drawing, scales it to the finished width you choose, and offsets the contour inward by your wall thickness. It extrudes that ring to the height you set.</p>
-        <p>The result is a solid binary STL in millimetres: outer cutting edge, inner wall, flat top and bottom. The free preview draws the outline and reports the mesh checks before you pay.</p>
-        <h3>What works today</h3>
-        <p>One closed outline from a plain SVG path or shape. Stars, hearts, circles and ordinary logos or lettering saved as a single outline are the intended input. Good contrast and a clean edge matter more than detail. The tool does not trace photos or fix an open drawing.</p>
-        <h3>What you pay for</h3>
-        <p>$10 once for one finished STL made from one outline and one set of settings. Generate as many free previews as you need first. The download link remains available for 30 days after payment.</p>
-        <p class="inline-links"><a href="/maker/">Open the maker</a><a href="/pricing/">Pricing details</a><a href="/privacy/">Privacy</a></p>
+  <div class="home-wrap container">
+    <section class="home-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="hero-eyebrow">Cookie cutter maker · SVG to STL</p>
+        <h1 id="page-title">Turn your artwork into a <span class="hl">cookie cutter</span> STL</h1>
+        <p class="lede">Upload one closed SVG outline. Cutterbase builds a watertight cutter wall and gives you a printable binary STL in millimetres.</p>
+        <div class="hero-pills" aria-label="Tool facts"><span>SVG in</span><span>STL out</span><span>millimetres</span><span>watertight mesh</span></div>
+        <div class="hero-actions">
+          <a class="button button-glow" href="/maker/">Open the cookie cutter maker <span aria-hidden="true">→</span></a>
+          <a class="hero-text-link" href="#samples">See what it makes <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="hero-small">Free preview · $10 one-time export · no account</p>
       </div>
-    </div>
-  </section>
-  <section class="section personal" aria-labelledby="limits-title">
-    <div class="container">
-      <p class="section-label">The limits</p>
-      <div class="section-body">
-        <h2 id="limits-title">A small tool with a clear job</h2>
-        <p>Cutterbase does not model a whole scene, trace a photograph, change text into a font or promise your printer will print every wall. Check the dimensions and preview before you pay. If the file is wrong or the checkout mischarged you, email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
-        <p class="signoff">Simple geometry, shown before you buy.</p>
+      <aside class="stage-card" aria-label="Live example generated by the Cutterbase geometry engine">
+        <div class="stage-art">
+          <span class="stage-badge stage-badge-left">96 × {hero.stats.height.toFixed(1)} mm</span>
+          <span class="stage-badge stage-badge-right">watertight · {hero.stats.triangles} triangles</span>
+          <svg class="stage-shape" viewBox={hero.viewBox} role="img" aria-label="Top view of a heart cookie cutter wall generated by Cutterbase"><path d={hero.path} fill-rule="evenodd" /></svg>
+        </div>
+        <div class="stage-caption"><strong>Original heart sample</strong><span>{options.thickness} mm wall · {options.height} mm tall</span></div>
+      </aside>
+    </section>
+
+    <p class="scroll-cue-row"><a class="scroll-cue" href="#samples">See what it makes <span aria-hidden="true">↓</span></a></p>
+
+    <section class="sample-section" id="samples" aria-labelledby="samples-title">
+      <div class="recent-head"><span class="recent-live">Hot from the maker</span><span class="recent-sub">Three original samples, generated by the same geometry you use.</span></div>
+      <h2 id="samples-title" class="visually-plain">Original sample cutters</h2>
+      <div class="sample-gallery">
+        {samples.map(sample => (
+          <article class={`sample-card sample-${sample.kind}`}>
+            <div class="sample-card-art"><svg viewBox={sample.viewBox} role="img" aria-label={`${sample.name} cookie cutter preview`}><path d={sample.path} fill-rule="evenodd" /></svg></div>
+            <div class="sample-card-caption"><strong>{sample.name}</strong><span>{sample.stats.width.toFixed(0)} × {sample.stats.height.toFixed(1)} mm · {sample.stats.triangles} triangles</span></div>
+          </article>
+        ))}
       </div>
-    </div>
-  </section>
+    </section>
+
+    <section class="home-section" id="how" aria-labelledby="how-title">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how-title">Three moves from drawing to download</h2>
+      <ol class="home-steps">
+        <li><span class="step-num">01</span><h3>Load one outline</h3><p>Pick a sample or choose a closed SVG file. It stays in your browser for the free preview.</p></li>
+        <li><span class="step-num">02</span><h3>Set the cutter</h3><p>Choose finished width, wall thickness and height. Check the preview, dimensions and mesh report.</p></li>
+        <li><span class="step-num">03</span><h3>Download the STL</h3><p>Pay $10 once through Waffo. The confirmed order page hands you the checked binary STL for 30 days.</p></li>
+      </ol>
+    </section>
+
+    <section class="home-section home-price" aria-labelledby="price-title">
+      <div class="price-copy">
+        <p class="eyebrow">Simple pricing</p>
+        <h2 id="price-title">Try it free. Pay once for the file.</h2>
+        <p class="lede">Generate as many previews as you like. One finished STL costs $10, with no account and no subscription.</p>
+        <p><a class="button button-small" href="/maker/">Make my cutter <span aria-hidden="true">→</span></a></p>
+      </div>
+      <div class="price-card">
+        <span class="price-label">Cookie cutter STL export</span>
+        <div class="price-big">$10 <small>once</small></div>
+        <p>One outline, one set of settings, one checked file. Download available for 30 days.</p>
+      </div>
+    </section>
+
+    <section class="home-section home-notes" aria-labelledby="limits-title">
+      <p class="eyebrow">Before you make one</p>
+      <h2 id="limits-title">A small tool with a clear job</h2>
+      <p>Use one closed, non-crossing outline. Open paths, several shapes and photos are refused rather than guessed. The checker reports geometry; it does not promise that every printer or material will cut perfectly.</p>
+      <p>Questions or a problem with a download? Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
+    </section>
+  </div>
 </Pilot>

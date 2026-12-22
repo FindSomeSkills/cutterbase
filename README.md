@@ -2,6 +2,10 @@
 
 Live at https://cutterbase.com/. Cutterbase is a browser cookie cutter maker: one closed SVG outline goes in; a watertight cutter ring and binary STL in millimetres come out. The free preview runs in the browser. The finished STL is a one-time $10 Waffo purchase.
 
+## Visual direction
+
+The owner asked for the look, glow and background of OCREF, recoloured for cookie cutting. The current theme uses warm strawberry and baked-caramel radial background glows, a jam-red to toasted-caramel gradient for primary actions and highlighted words, heavy dark sans headings, rounded white panels, tinted soft shadows and floating badges. The homepage uses a two-column studio: copy and calls to action on the left, a real generated heart cutter preview on the right, followed by heart/star/round samples in strawberry, vanilla and pistachio tints. Dark mode is a deeper cocoa/berry version of the same system. Earlier plain-serif and manual-service visual directions are withdrawn.
+
 ## Current status (2026-12-23, UTC early morning)
 
 - **Domain and mail:** `cutterbase.com` is registered at Hostinger to 2027-12-23 and delegated to Cloudflare. Apex and `www` are active; `www` and HTTP redirect to HTTPS apex. `hello@cutterbase.com` is a monitored forwarding inbox to the owner's verified address. Waffo's test verification email reached it; Cloudflare email obfuscation is off and the real mailto is in page HTML.

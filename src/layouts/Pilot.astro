@@ -13,7 +13,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#fcfbf8" />
+    <meta name="theme-color" content="#fff8ee" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
@@ -44,7 +44,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
       <div class="container header-row">
         <a class="brand" href="/" aria-label="Cutterbase home"><span class="brand-mark" aria-hidden="true"></span><span>Cutterbase</span></a>
         <nav class="site-nav" aria-label="Primary navigation">
-          <a href="/maker/">Maker</a>
+          <a class="nav-primary" href="/maker/">Open the maker</a>
           <a href="/pricing/">Pricing</a>
           <a href="/contact/">Contact</a>
         </nav>
@@ -56,7 +56,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
     </main>
     <footer class="site-footer">
       <div class="container footer-row">
-        <p><strong>Cutterbase</strong> · Cookie cutter files made in your browser.</p>
+        <p><strong>Cutterbase</strong> · Cookie cutter files made in your browser</p>
         <div class="footer-links">
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Terms</a>
