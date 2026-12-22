@@ -226,6 +226,20 @@ yes('No-JavaScript landing content is complete');
   await page.locator('#svg-file').setInputFiles({ name: 'almost-closed.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 H90 V90 H10 V10.4"/></svg>') });
   await page.waitForTimeout(250);
   if (!(await page.locator('#form-error').innerText()).includes('open')) no('Near-closed SVG refusal', await page.locator('#form-error').innerText());
+  // Regression: a stroke-based, multi-element icon is refused with an explanation that survives a retry.
+  const happyFaceIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2329D6"><title>Happy Face</title><path d="M7.3 14 C8.1 15.8 10 17 12 17 C14 17 15.9 15.8 16.7 14"/><line x1="9" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="15" y2="9"/><circle cx="12" cy="12" r="10"/></svg>';
+  await page.locator('#svg-file').setInputFiles({ name: 'happy-face.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(happyFaceIcon) });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent === 'No valid outline loaded');
+  const iconError = await page.locator('#form-error').innerText();
+  if (!iconError.includes('more than one shape') || !iconError.includes('filled silhouette')) no('Line-icon refusal explains required input', iconError);
+  if (!(await page.locator('#generate-button').isDisabled())) no('Invalid outline disables generate', 'button should not invite an impossible generation');
+  if ((await page.locator('#generate-button').innerText()) !== 'Fix the outline to generate') no('Invalid outline changes generate label', await page.locator('#generate-button').innerText());
+  const afterGenerateRetry = await page.locator('#maker-form').evaluate(form => {
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    return { error: document.querySelector('#form-error').textContent, summary: document.querySelector('#result-summary').textContent, disabled: document.querySelector('#generate-button').disabled };
+  });
+  if (afterGenerateRetry.error !== iconError || afterGenerateRetry.summary !== iconError) no('Rejected SVG explanation survives generate retry', JSON.stringify(afterGenerateRetry));
+  if (!afterGenerateRetry.disabled) no('Generate stays disabled after rejected SVG', 'disabled=false');
   if (errors.length) no('Maker JavaScript errors', errors.join('; '));
   else yes('Maker browser checks: visible update feedback, clean sample/error state, SVG parse, near-closed and open refusal, disabled payment');
   await context.close();

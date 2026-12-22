@@ -56,7 +56,7 @@ export function parseSvgOutline(svgText) {
   try {
     const nodes = [...live.querySelectorAll('path,polygon,rect,circle,ellipse')];
     if (!nodes.length) throw new OutlineError('SVG_NO_OUTLINE', 'No path, circle, ellipse, rectangle or polygon was found.');
-    if (nodes.length > 1) throw new OutlineError('SVG_MULTIPLE', 'This SVG contains more than one shape. Remove the other shapes or export only the outline you want as the cutter.');
+    if (nodes.length > 1) throw new OutlineError('SVG_MULTIPLE', 'This SVG contains more than one shape. Cutterbase needs one closed, filled outline. For a line icon, convert its strokes into one filled silhouette before uploading.');
     const node = nodes[0];
     const pathData = node.getAttribute('d') || '';
     if (node.localName === 'path' && countSubpaths(pathData) !== 1) throw new OutlineError('SVG_MULTIPLE', 'This path contains more than one outline. Export one closed outline without holes or inner details.');

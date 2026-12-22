@@ -102,7 +102,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
   const generateButton = document.getElementById('generate-button');
   const sampleDownload = document.getElementById('sample-download');
   const numberInput = id => document.getElementById(id);
-  const state = { outline: null, source: 'original heart sample', sampleKind: 'heart', previewOk: false, paymentMode: null, paymentAvailable: false, checkoutPending: false };
+  const state = { outline: null, source: 'original heart sample', sampleKind: 'heart', previewOk: false, paymentMode: null, paymentAvailable: false, checkoutPending: false, outlineProblem: '' };
   let updateTimer = 0;
 
   function readOptions() { return { width: Number(numberInput('finish-width').value), thickness: Number(numberInput('wall-thickness').value), height: Number(numberInput('cutter-height').value) }; }
@@ -176,7 +176,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     state.previewOk = false;
     output.classList.remove('is-fresh');
     try {
-      if (!state.outline) throw new GeometryError('OUTLINE_MISSING', 'Choose a sample or load a valid SVG outline first.');
+      if (!state.outline) throw new GeometryError('OUTLINE_MISSING', state.outlineProblem || 'Choose a sample or load a valid SVG outline first.');
       const mesh = buildCutterMesh(state.outline, readOptions());
       drawPreview(mesh);
       sourceName.textContent = 'Loaded: ' + state.source;
@@ -200,14 +200,26 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
       statsBox.hidden = true;
       output.classList.add('is-stale');
       if (!(error instanceof GeometryError)) console.error(error);
+      if (state.outline) {
+        clearTimeout(updateTimer);
+        generateButton.disabled = false;
+        generateButton.textContent = 'Generate free preview';
+      }
       showError(error instanceof GeometryError ? error.message : 'The preview could not be generated. Try another outline or setting.');
-      if (feedback) errorBox.focus({ preventScroll: true });
+      if (feedback) {
+        errorBox.focus({ preventScroll: true });
+        if (!state.outline) errorBox.scrollIntoView({ block: 'center' });
+      }
     }
     setBuyState();
   }
 
   function useOutline(outline, label, feedback = false, sampleKind = null) {
     clearError();
+    clearTimeout(updateTimer);
+    state.outlineProblem = '';
+    generateButton.disabled = false;
+    generateButton.textContent = 'Generate free preview';
     state.outline = outline;
     state.source = label;
     state.sampleKind = sampleKind;
@@ -216,6 +228,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     generate(feedback);
   }
   function outlineProblem(error) {
+    clearTimeout(updateTimer);
     state.outline = null; state.previewOk = false; state.source = '';
     state.sampleKind = null;
     setSampleSelection(null);
@@ -226,11 +239,15 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     output.classList.add('is-stale');
     setStatus('Needs attention');
     const message = error instanceof OutlineError ? error.message : 'That SVG could not be read. Use one closed outline without scripts or embedded content.';
+    state.outlineProblem = message;
+    generateButton.disabled = true;
+    generateButton.textContent = 'Fix the outline to generate';
     sourceName.textContent = 'No valid outline loaded';
     summary.textContent = message;
     showError(message);
     setBuyState();
     errorBox.focus({ preventScroll: true });
+    errorBox.scrollIntoView({ block: 'center' });
   }
 
   for (const button of document.querySelectorAll('[data-sample]')) {
