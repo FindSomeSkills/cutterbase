@@ -12,5 +12,10 @@ WAFFO_MERCHANT_ID = "MER_1l7qGX0zPBqepqlpTRAh0z"
 WAFFO_EXPORT_PRODUCT_ID = "PROD_0wBMAzrLDX3peroHdsoZKM"
 
 [[kv_namespaces]]
-binding = "ORDERS"
+binding = "RATE_LIMITS"
 id = "535d0fae404e4b2593ebdc3738a208b2"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cutterbase-orders"
+database_id = "56fc3926-cce7-4c56-8fc9-ea82cbe26470"

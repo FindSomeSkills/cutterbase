@@ -138,9 +138,9 @@ export async function allowRate(env, request, scope, limit, windowSeconds) {
     const id = [...new Uint8Array(digest)].slice(0, 12).map(byte => byte.toString(16).padStart(2, '0')).join('');
     const bucket = Math.floor(Date.now() / (windowSeconds * 1000));
     const key = `rate:${scope}:${bucket}:${id}`;
-    const current = Number(await env.ORDERS.get(key) || 0);
+    const current = Number(await env.RATE_LIMITS.get(key) || 0);
     if (current >= limit) return false;
-    await env.ORDERS.put(key, String(current + 1), { expirationTtl: Math.max(60, windowSeconds * 2) });
+    await env.RATE_LIMITS.put(key, String(current + 1), { expirationTtl: Math.max(60, windowSeconds * 2) });
     return true;
   } catch (error) {
     console.warn('Rate-limit store unavailable', { scope, message: error?.message });

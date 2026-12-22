@@ -73,3 +73,5 @@
 - 是否触发停止线：
 | 2026-12-23 | 负责人纠正方向：没有手工服务，只做软件 | 旧人工Gate 1作废 | 旧$12信用闸作废；不以测试卡充当真实收入 | 撤掉全部人工文案和$12信用；实现免费浏览器预览、$10一次STL导出、Waffo只收软件的钱。提交软件店业务审核，状态审核中，真实收款仍关闭 | README.md：几何、测试卡付款与退款证据 | 负责人 |
 | 2026-12-23 | Waffo审核通过，Cutterbase正式开启live收款配置 | 生产商品/Webhook已就绪 | 真实收入仍$0，未提交真实卡 | 审计修复后获批：prodEnabled=true，生产密钥替换，商品已发布生产，production webhook登记，live配置回读成功；原生产checkout页面显示$10且无Test Mode，未付款。另上线三原创样例免费STL、拖放上传。KV原子性仍是放量前残余风险 | README.md, AUDIT-2026-12-23.md，提交见Git | 负责人 |
+| 2026-12-23 | 成熟度升级：订单状态迁移D1事务存储 | 已上线，生产live恢复 | 沙盒测试卡非真实收入，退款渠道仍pending | 创建cutterbase-orders并部署DB绑定；SQLite真实事务回归通过同intent竞争两订单仅一单胜出、付款退款竞态终态撤销；线上D1 pending行回读；临时Waffo test模式完成$10测试卡付款→paid/ready→下载88×88×16mm 576tri 28884B STL→后台全额退款请求已接受，渠道退款状态仍pending；已立刻恢复prod密钥和live配置，apex回读live | D1 ID 56fc3926-cce7-4c56-8fc9-ea82cbe26470；README/AUDIT | 负责人 |
+| 2026-12-23 | D1端到端退款延迟到达验证 | D1事务撤销已在生产live模式生效 | 测试卡不计真实收入 | Waffo沙盒 refundStatus 最终变为 refunded；恢复prod/live后迟到test模式 refund.succeeded 仍将D1测试订单从paid改refunded并撤销交付，验证跨环境退款不复活；生产config live/available | README/AUDIT，最终npm test与verify通过 | 负责人 |

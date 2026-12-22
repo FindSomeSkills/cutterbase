@@ -1,5 +1,6 @@
 import { WaffoPancake } from '@waffo/pancake-ts';
-import { json, validIntent, allowRate, paymentMode, productFor, designKey, readLimitedText, TIMES } from '../_lib/payments.js';
+import { json, validIntent, allowRate, paymentMode, productFor, readLimitedText, TIMES } from '../_lib/payments.js';
+import { storeFor } from '../_lib/store.js';
 import { buildCutterMesh, GeometryError } from '../../src/lib/geometry.js';
 
 export async function onRequestPost({ request, env }) {
@@ -26,6 +27,7 @@ export async function onRequestPost({ request, env }) {
   const intent = crypto.randomUUID();
   if (!validIntent(intent)) return json({ ok: false, error: 'Could not create an order reference.' }, 500);
   const design = { outline: source.outline.map(p => [Number(p[0]), Number(p[1])]), ...options };
+  const store = storeFor(env);
   const record = {
     intentId: intent, status: 'pending', productKey: product.key, productName: product.productName,
     amount: product.amount, currency: 'USD', mode: mode === 'live' ? 'prod' : 'test',
@@ -34,8 +36,7 @@ export async function onRequestPost({ request, env }) {
   try {
     // Pending records cover late webhooks. The design gets its real 30-day window
     // when the signed payment arrives; an abandoned design never lives that long.
-    await env.ORDERS.put(`intent:${intent}`, JSON.stringify(record), { expirationTtl: TIMES.pendingSeconds });
-    await env.ORDERS.put(designKey(intent), JSON.stringify(design), { expirationTtl: TIMES.designPendingSeconds });
+    await store.putPending(intent, record, design);
     const client = new WaffoPancake({ merchantId: env.WAFFO_MERCHANT_ID, privateKey: env.WAFFO_PRIVATE_KEY, environment: mode === 'live' ? 'prod' : 'test' });
     const origin = new URL(request.url).origin;
     const session = await client.checkout.createSession({
@@ -45,12 +46,11 @@ export async function onRequestPost({ request, env }) {
     if (!session.checkoutUrl || !/^https:\/\//.test(session.checkoutUrl)) throw new Error('Checkout URL missing');
     record.sessionId = session.sessionId || null;
     record.expiresAt = session.expiresAt || null;
-    await env.ORDERS.put(`intent:${intent}`, JSON.stringify(record), { expirationTtl: TIMES.pendingSeconds });
+    await store.updatePending(intent, record);
     return json({ ok: true, intent, checkoutUrl: session.checkoutUrl, expiresAt: session.expiresAt || null });
   } catch (error) {
     console.error('Waffo checkout creation failed', { status: error?.status, code: error?.code, message: error?.message });
-    await env.ORDERS.delete(`intent:${intent}`).catch(() => {});
-    await env.ORDERS.delete(designKey(intent)).catch(() => {});
+    await store.deletePendingAbandoned(intent).catch(() => {});
     return json({ ok: false, error: 'Secure checkout could not be opened. Please try again.' }, 502);
   }
 }

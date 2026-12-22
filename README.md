@@ -13,7 +13,7 @@ The owner asked for the look, glow and background of OCREF, recoloured for cooki
 - **Pricing:** `/pricing/`, `/terms/`, `/privacy/`, `/contact/` and `/success/` are live. $0 preview plus free original sample STLs; $10 once per custom export. No account, credit, manual drawing offer, subscription or renewal. Checkout is hosted by Waffo Pancake as merchant of record.
 - **Waffo approved after audit:** production SDK reports `prodEnabled: true`. The $10 product was published to production, the production webhook `e7df9c59-6751-405c-9029-b580b39a42e0` targets `https://cutterbase.com/api/webhook/waffo` for `order.completed`, `refund.succeeded`, `chargeback.filed`, and the Pages encrypted key was replaced with the production key. Store `STO_4bZ9TGG9ujltpcZx3pFirH`, product `PROD_0wBMAzrLDX3peroHdsoZKM`.
 - **Live payments configured:** `WAFFO_ENVIRONMENT=prod`, `PAYMENT_MODE=live`, `PAYMENT_COPY_READY=true`; apex `/api/config` returns live/available. A fresh browser opened a real production checkout showing `Cutterbase Maker - STL Export`, $10.00 and no Test Mode banner. It was left unpaid; **$0 real revenue and no customer order exist yet**. No real card was submitted or charged.
-- **Remaining risk:** authoritative order state still uses KV. Concurrency cannot be atomic; move to a transactional store before scale. See the audit residual limits.
+- **Transactional order store:** authoritative intents, designs, order mappings, revocations, refund markers, processed events and anomalies now live in Cloudflare D1 `cutterbase-orders` (`DB` binding, id `56fc3926-cce7-4c56-8fc9-ea82cbe26470`). The KV namespace is retained only as `RATE_LIMITS` for a best-effort hashed-IP speed bump. Payment/refund/design writes use one D1 batch; conditional state transitions prevent two orders or a refund racing a payment from both winning. Schema: [migrations/0001_orders.sql](migrations/0001_orders.sql). Tests execute the identical SQL against real SQLite.
 
 ## Waffo sandbox proof (not production, not revenue)
 
@@ -46,7 +46,8 @@ After approval and receipt of the production API key:
 - [functions/api/checkout.js](functions/api/checkout.js): validates and stores the design, creates a Waffo hosted session.
 - [functions/api/webhook/waffo.js](functions/api/webhook/waffo.js): verifies signed events, validates product/amount/store/env, idempotent paid/refund state.
 - [functions/api/file.js](functions/api/file.js): regenerates and returns STL only for a paid, non-refunded export in the current environment.
-- [wrangler.toml](wrangler.toml): Pages project, KV binding, non-secret runtime IDs. Current mode is disabled while review is pending.
+- [wrangler.toml](wrangler.toml): Pages project, D1 `DB`, KV `RATE_LIMITS`, non-secret runtime IDs. Current mode is approved live `prod`.
+- [functions/_lib/store.js](functions/_lib/store.js): D1 transaction boundary for pending records, conditional payment grant, terminal refund/chargeback revocation, order mapping and design expiry.
 - [VALIDATION.md](VALIDATION.md): evidence ledger. [PLAN.md](PLAN.md) and [BRAND-DOMAIN.md](BRAND-DOMAIN.md) retain earlier planning; the owner’s 2026-12-23 direction and this README supersede the manual-pilot sections.
 
 ## Local checks
@@ -58,6 +59,6 @@ npm test
 npm run verify
 ```
 
-`npm test` runs deterministic geometry checks (star, heart, round, exact mm bounds, thicker/taller material monotonicity, invalid wall/path rejection, binary STL round-trip) and payment/file-state checks (paid receipt, download, refund revocation, wrong event rejection, disable switch). `npm run verify` builds eight static pages, audits noindex and software-only wording, renders 21 responsive combinations, tests light/dark/no-JS, and drives the maker in Chromium: initial preview, star selection, width change, uploaded SVG triangle, open-path refusal and disabled payment when mode is disabled. Screenshots are saved under `.check/`.
+`npm test` runs geometry checks plus real SQLite tests executing the same D1 schema and conditional statements. Payment tests cover concurrent rival orders for one intent, refund-versus-payment races, out-of-order refunds, environment switches, chargebacks, TTL reset, strict money and STL delivery. `npm run verify` builds eight static pages, audits noindex and software-only wording, renders 21 responsive combinations, tests light/dark/no-JS, and drives the maker in Chromium: generated feedback, sample/error state, drag-and-drop, near-closed refusal, free sample links, clipboard contact and gateway-error recovery. Screenshots are saved under `.check/`.
 
 Secrets live only in the owner's `.dsh` credential files and encrypted Pages secrets; they are never placed in this repository, client bundles, logs or messages.
