@@ -1,17 +1,10 @@
 export const PRODUCTS = {
-  pilot: {
-    key: 'pilot',
-    name: 'Manual pilot file',
-    productName: 'Cutterbase Manual Pilot File',
+  export: {
+    key: 'export',
+    name: 'Cookie cutter STL file',
+    productName: 'Cutterbase Maker - STL Export',
     amount: '10.00',
-    productIdVar: 'WAFFO_PILOT_PRODUCT_ID',
-  },
-  credit: {
-    key: 'credit',
-    name: 'Founding seller credit',
-    productName: 'Cutterbase Founding Seller Credit',
-    amount: '12.00',
-    productIdVar: 'WAFFO_CREDIT_PRODUCT_ID',
+    productIdVar: 'WAFFO_EXPORT_PRODUCT_ID',
   },
 };
 
@@ -50,22 +43,24 @@ export function productFor(env, key) {
 }
 
 export function publicOrder(record) {
-  const product = PRODUCTS[record.productKey] || PRODUCTS.pilot;
+  const product = PRODUCTS[record.productKey];
   return {
     status: record.status,
     paid: record.status === 'paid',
     product: record.productKey,
-    label: product.name,
+    label: product?.name || record.productName || 'Cutterbase order',
     amount: record.amount,
     currency: record.currency || 'USD',
     orderId: record.orderId || null,
     mode: record.mode || null,
     createdAt: record.createdAt || null,
     paidAt: record.paidAt || null,
+    downloadable: record.productKey === 'export' && record.status === 'paid' && Boolean(record.designId),
   };
 }
 
 export function revokedKey(intent) { return `revoked:${intent}`; }
+export function designKey(intent) { return `design:${intent}`; }
 
 // Best-effort KV counter. It never stores the raw IP address.
 export async function allowRate(env, request, scope, limit, windowSeconds) {

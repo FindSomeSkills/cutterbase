@@ -2,7 +2,7 @@
 import Pilot from '../layouts/Pilot.astro';
 import { SITE } from '../lib/pilot.mjs';
 ---
-<Pilot title="Order status | Cutterbase" description="Check whether Waffo has confirmed your Cutterbase manual pilot payment or founding seller credit." path="/success/">
+<Pilot title="Order status | Cutterbase" description="Check Waffo's payment confirmation for your Cutterbase cookie cutter STL export and download the paid file." path="/success/">
   <section class="container order-page" aria-labelledby="order-title">
     <p class="section-label">Order status</p>
     <h1 id="order-title">Checking your order</h1>
@@ -16,8 +16,8 @@ import { SITE } from '../lib/pilot.mjs';
       </dl>
       <div id="order-next"></div>
     </div>
-    <noscript><p>This status page needs JavaScript to read the payment record. If you have a Waffo receipt, email it to {SITE.contactEmail || 'the pilot inbox shown on the contact page'} and I will check it by hand.</p></noscript>
-    <p class="inline-links"><a href="/">Back to Cutterbase</a><a href="/contact/">Contact</a><a href="/terms/">Pilot terms</a></p>
+    <noscript><p>This page needs JavaScript to read your payment record. After paying, Waffo also emails a receipt. Contact {SITE.contactEmail || 'Cutterbase support'} with that receipt if you need the file by another route.</p></noscript>
+    <p class="inline-links"><a href="/maker/">Back to the maker</a><a href="/contact/">Contact</a><a href="/terms/">Terms</a></p>
   </section>
 </Pilot>
 <script is:inline define:vars={{ contactEmail: SITE.contactEmail }}>
@@ -38,6 +38,17 @@ import { SITE } from '../lib/pilot.mjs';
     }
     let attempts = 0;
     const paragraph = (text) => { const p = document.createElement('p'); p.textContent = text; next.replaceChildren(p); };
+    const appendNote = (text) => { const p = document.createElement('p'); p.textContent = text; next.appendChild(p); };
+    const addDownload = () => {
+      const link = document.createElement('a');
+      link.className = 'button';
+      link.id = 'download-stl';
+      link.href = '/api/file?intent=' + encodeURIComponent(intent);
+      link.setAttribute('download', '');
+      link.textContent = 'Download your STL';
+      next.replaceChildren(link);
+      appendNote('Keep the file once it downloads. The link stays available for 30 days.');
+    };
     const flow = () => {
       fetch('/api/order?intent=' + encodeURIComponent(intent), { cache: 'no-store' })
         .then(async response => ({ status: response.status, data: await response.json() }))
@@ -52,26 +63,20 @@ import { SITE } from '../lib/pilot.mjs';
           ref.textContent = data.orderId || intent;
           panel.hidden = false;
           sandbox.hidden = data.mode !== 'test';
-          if (data.status === 'paid') {
-            title.textContent = data.product === 'credit' ? 'Founding seller credit confirmed' : 'Payment received';
-            intro.textContent = data.product === 'credit'
-              ? 'Waffo has confirmed your $12 payment. Your credit is recorded as unused.'
-              : 'Waffo has confirmed your $10 payment. The next step is to send the job by email.';
-            if (data.product === 'credit') {
-              paragraph('Keep this reference and your Waffo receipt. The browser workbench is not open yet. You can ask for the unused credit to be refunded at any time. When a paid plan opens, email ' + (contactEmail || 'the pilot inbox') + ' with this reference to apply it.');
-            } else {
-              paragraph('Email your artwork, the finished width in millimetres, and this reference to ' + (contactEmail || 'the pilot inbox') + '. I will check that I can prepare the outline by hand before starting. If I cannot make a usable file for the agreed job, I will refund the $10.');
-            }
-            if (data.mode === 'test') paragraph('This confirmation comes from Waffo test mode. It does not represent a live sale.');
+          if (data.status === 'paid' && data.downloadable) {
+            title.textContent = 'Payment received — your cutter STL is ready';
+            intro.textContent = 'Waffo has confirmed your $10 payment. This download was generated from the outline and settings in the preview you paid for.';
+            addDownload();
+            if (data.mode === 'test') appendNote('This confirmation comes from Waffo test mode. It does not represent a live sale.');
           } else if (data.status === 'refunded') {
             title.textContent = 'This order has been refunded';
-            intro.textContent = 'The payment record is marked refunded. Your card issuer or Waffo receipt shows the return separately.';
-            paragraph('Nothing further is owed on this order. If you need help, email ' + (contactEmail || 'the pilot inbox') + ' with the reference above.');
+            intro.textContent = 'The payment record is marked refunded. The STL download is no longer available. Your card issuer or Waffo receipt shows the return separately.';
+            paragraph('If you need help, email ' + (contactEmail || 'Cutterbase support') + ' with the reference above.');
           } else {
             title.textContent = 'Waiting for Waffo to confirm';
             intro.textContent = 'The checkout was opened, but the signed payment confirmation has not arrived yet. This page will check again briefly.';
             if (attempts++ < 12) setTimeout(flow, 3000);
-            else paragraph('Still pending. Check your Waffo receipt first, then email ' + (contactEmail || 'the pilot inbox') + ' with the reference above if you were charged.');
+            else paragraph('Still pending. Check your Waffo receipt first, then email ' + (contactEmail || 'Cutterbase support') + ' with the reference above if you were charged.');
           }
         })
         .catch(() => { title.textContent = 'Could not reach the order check'; intro.textContent = 'Check your connection and reload this page. Your payment record is not stored in this browser.'; });

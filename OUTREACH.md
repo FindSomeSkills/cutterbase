@@ -1,4 +1,6 @@
-# Gate 0 seller research and outreach
+# Gate 0 seller research and outreach（历史草稿，不可发送）
+
+> **2026-12-23负责人更正：** 不做人工服务，不发以下任何手工pilot私信。现产品是`/maker/`浏览器软件：免费预览、$10一次STL导出。触达文案须按真实软件重写；本文件仅作废弃记录。
 
 Status: draft only. Nothing sent. Review identity, sending account and message before contacting anyone. Do not mass-message; one thoughtful note to a relevant seller at a time. Use only publicly visible business information; do not collect personal details unrelated to the work.
 

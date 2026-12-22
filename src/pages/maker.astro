@@ -1,0 +1,206 @@
+---
+import Pilot from '../layouts/Pilot.astro';
+const title = 'Cookie cutter maker | Cutterbase';
+const description = 'Make a 3D-printable cookie cutter STL from one closed SVG outline. Free browser preview, $10 final download in millimetres.';
+---
+<Pilot {title} {description} path="/maker/">
+  <section class="maker-page container" aria-labelledby="maker-title">
+    <p class="section-label">Cookie cutter maker</p>
+    <h1 id="maker-title">Your outline, in millimetres</h1>
+    <p class="maker-intro">Choose a sample or load one closed SVG outline. Adjust the width, wall thickness and height, then check the preview. The geometry runs in this browser.</p>
+    <div class="maker-layout">
+      <form id="maker-form" class="maker-controls" novalidate>
+        <fieldset class="control-block">
+          <legend>Your outline</legend>
+          <p class="control-hint">Start with an original sample, or use your own drawing.</p>
+          <div class="sample-buttons" role="group" aria-label="Original sample outlines">
+            <button type="button" class="sample is-current" data-sample="heart" aria-pressed="true">Heart</button>
+            <button type="button" class="sample" data-sample="star" aria-pressed="false">Star</button>
+            <button type="button" class="sample" data-sample="round" aria-pressed="false">Round</button>
+          </div>
+          <label class="file-label" for="svg-file">Choose SVG file</label>
+          <input id="svg-file" class="file-input" type="file" accept=".svg,image/svg+xml" />
+          <details class="paste-box">
+            <summary>Paste SVG source instead</summary>
+            <label for="svg-text">SVG markup</label>
+            <textarea id="svg-text" rows="4" spellcheck="false" placeholder="&lt;svg viewBox='0 0 100 100'&gt;…&lt;/svg&gt;"></textarea>
+            <button type="button" id="read-svg-text" class="quiet-button">Use pasted SVG</button>
+          </details>
+          <p id="source-name" class="source-name">Loaded: original heart sample</p>
+        </fieldset>
+        <fieldset class="control-block">
+          <legend>Dimensions</legend>
+          <div class="field">
+            <label for="finish-width">Finished width <span>mm</span></label>
+            <input id="finish-width" name="width" type="number" inputmode="decimal" min="20" max="300" step="0.5" value="80" />
+            <p class="field-help">The outer cutting edge, 20–300 mm.</p>
+          </div>
+          <div class="field">
+            <label for="wall-thickness">Wall thickness <span>mm</span></label>
+            <input id="wall-thickness" name="thickness" type="number" inputmode="decimal" min="0.8" max="3" step="0.1" value="1.2" />
+            <p class="field-help">0.8–3 mm. The inside is offset from your outline.</p>
+          </div>
+          <div class="field">
+            <label for="cutter-height">Cutter height <span>mm</span></label>
+            <input id="cutter-height" name="height" type="number" inputmode="decimal" min="5" max="30" step="0.5" value="12" />
+            <p class="field-help">5–30 mm tall.</p>
+          </div>
+        </fieldset>
+        <button class="button generate-button" id="generate-button" type="submit">Generate free preview</button>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+      </form>
+      <div class="maker-output">
+        <div class="preview-frame">
+          <svg id="preview-svg" role="img" aria-label="Top view of the generated cutter wall" viewBox="0 0 100 100"></svg>
+        </div>
+        <div class="result-head">
+          <h2>Preview</h2>
+          <span id="mesh-status" class="status-tag">Starting</span>
+        </div>
+        <p id="result-summary" class="result-summary" aria-live="polite">Preparing the sample preview.</p>
+        <dl id="result-stats" class="result-stats" hidden>
+          <div><dt>Finished size</dt><dd id="stat-size"></dd></div>
+          <div><dt>Wall</dt><dd id="stat-wall"></dd></div>
+          <div><dt>Height</dt><dd id="stat-height"></dd></div>
+          <div><dt>Mesh</dt><dd id="stat-mesh"></dd></div>
+        </dl>
+        <div class="export-box">
+          <p class="export-price"><strong>$10</strong> one-time <span>· one design, one setting set</span></p>
+          <button class="button" id="buy-button" type="button" disabled>Pay &amp; download STL</button>
+          <p id="pay-status" class="pay-status" role="status">A valid preview is needed first.</p>
+        </div>
+      </div>
+    </div>
+    <div class="maker-notes">
+      <h2>What the checker looks at</h2>
+      <p>The preview is built from the same code that produces your STL. A successful check means the mesh is closed, every edge joins two triangles consistently, and the dimensions are in millimetres. It is not a promise that every printer or material will produce a clean cut.</p>
+      <p>Use one closed outline without holes. Open paths, photographs, several separate shapes and SVG files that need tracing are refused rather than silently guessed. If you change any setting after paying, that is a new export.</p>
+      <p><a href="/pricing/">Pricing and refunds</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></p>
+    </div>
+  </section>
+</Pilot>
+<script>
+  import { buildCutterMesh, sampleOutline, GeometryError } from '../lib/geometry.js';
+  import { parseSvgOutline, OutlineError } from '../lib/svg-outline.js';
+
+  const form = document.getElementById('maker-form');
+  const fileInput = document.getElementById('svg-file');
+  const svgText = document.getElementById('svg-text');
+  const sourceName = document.getElementById('source-name');
+  const errorBox = document.getElementById('form-error');
+  const preview = document.getElementById('preview-svg');
+  const meshStatus = document.getElementById('mesh-status');
+  const summary = document.getElementById('result-summary');
+  const statsBox = document.getElementById('result-stats');
+  const buy = document.getElementById('buy-button');
+  const payStatus = document.getElementById('pay-status');
+  const numberInput = id => document.getElementById(id);
+  const state = { outline: null, source: 'original heart sample', previewOk: false, paymentMode: null, checkoutPending: false };
+
+  function readOptions() { return { width: Number(numberInput('finish-width').value), thickness: Number(numberInput('wall-thickness').value), height: Number(numberInput('cutter-height').value) }; }
+  function showError(message) { errorBox.textContent = message; errorBox.hidden = false; }
+  function clearError() { errorBox.hidden = true; errorBox.textContent = ''; }
+  function setStatus(text) { meshStatus.textContent = text; }
+  function setBuyState() {
+    const canBuy = state.previewOk && !state.checkoutPending && ['test', 'live'].includes(state.paymentMode);
+    buy.disabled = !canBuy;
+    buy.textContent = state.checkoutPending ? 'Opening secure checkout…' : 'Pay & download STL';
+    if (state.checkoutPending) { payStatus.textContent = 'Creating a secure Waffo checkout for this exact design.'; return; }
+    if (!state.previewOk) payStatus.textContent = 'Generate a valid preview first. You can try it free.';
+    else if (state.paymentMode === 'live') payStatus.textContent = 'Secure checkout by Waffo. After payment, your STL downloads from the confirmed order page.';
+    else if (state.paymentMode === 'test') payStatus.textContent = 'Waffo is in test mode. No real charge will be made.';
+    else payStatus.textContent = state.paymentMode === null ? 'Checking whether checkout is open…' : 'Checkout is not open yet. Free previews still work.';
+  }
+
+  function drawPreview(mesh) {
+    const ns = 'http://www.w3.org/2000/svg';
+    if (preview.firstChild) preview.removeChild(preview.firstChild);
+    const all = mesh.rings.flat();
+    const xs = all.map(p => p[0]), ys = all.map(p => -p[1]);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const pad = Math.max(maxX - minX, maxY - minY) * 0.06;
+    preview.setAttribute('viewBox', `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`);
+    preview.setAttribute('aria-label', `Top view of a watertight cookie cutter wall, ${mesh.stats.width.toFixed(1)} millimetres wide`);
+    preview.setAttribute('data-rings', String(mesh.rings.length));
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', mesh.rings.map(ring => ring.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(3)} ${(-y).toFixed(3)}`).join(' ') + ' Z').join(' '));
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('class', 'cutter-shape');
+    preview.appendChild(path);
+  }
+
+  function generate() {
+    clearError();
+    state.previewOk = false;
+    try {
+      if (!state.outline) throw new GeometryError('OUTLINE_MISSING', 'Choose a sample or load a valid SVG outline first.');
+      const mesh = buildCutterMesh(state.outline, readOptions());
+      drawPreview(mesh);
+      sourceName.textContent = 'Loaded: ' + state.source;
+      state.previewOk = true;
+      setStatus('Watertight mesh');
+      summary.textContent = `${state.source}. The ring has ${mesh.rings.length - 1 || 'no'} interior ${mesh.rings.length - 1 === 1 ? 'void' : 'voids'}, and every edge joins two triangles.`;
+      numberInput('stat-size').textContent = `${mesh.stats.width.toFixed(1)} × ${mesh.stats.height.toFixed(1)} mm`;
+      numberInput('stat-wall').textContent = `${mesh.stats.thickness.toFixed(1)} mm`;
+      numberInput('stat-height').textContent = `${mesh.stats.depth.toFixed(1)} mm`;
+      numberInput('stat-mesh').textContent = `${mesh.stats.triangles.toLocaleString('en')} triangles · watertight`;
+      statsBox.hidden = false;
+    } catch (error) {
+      preview.replaceChildren();
+      setStatus('Needs attention');
+      summary.textContent = error instanceof GeometryError ? error.message : 'The preview could not be generated. Check your outline and settings.';
+      statsBox.hidden = true;
+      if (!(error instanceof GeometryError)) console.error(error);
+      showError(error instanceof GeometryError ? error.message : 'The preview could not be generated.');
+    }
+    setBuyState();
+  }
+
+  function useOutline(outline, label) {
+    clearError();
+    state.outline = outline;
+    state.source = label;
+    sourceName.textContent = 'Loaded: ' + label;
+    generate();
+  }
+  function outlineProblem(error) {
+    state.outline = null; state.previewOk = false; state.source = '';
+    preview.replaceChildren(); statsBox.hidden = true; setStatus('Needs attention');
+    const message = error instanceof OutlineError ? error.message : 'That SVG could not be read. Use one closed outline without scripts or embedded content.';
+    summary.textContent = message; showError(message); setBuyState();
+  }
+
+  for (const button of document.querySelectorAll('[data-sample]')) {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('[data-sample]').forEach(b => { b.classList.toggle('is-current', b === button); b.setAttribute('aria-pressed', String(b === button)); });
+      useOutline(sampleOutline(button.dataset.sample), 'original ' + button.dataset.sample + ' sample');
+    });
+  }
+  form.addEventListener('submit', event => { event.preventDefault(); generate(); });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (file.size > 500000) { outlineProblem(new OutlineError('SVG_TOO_LARGE', 'That SVG is over 500 KB. Use a simple outline file.')); return; }
+    try { useOutline(parseSvgOutline(await file.text()), file.name); } catch (error) { outlineProblem(error); }
+  });
+  document.getElementById('read-svg-text').addEventListener('click', () => {
+    try { useOutline(parseSvgOutline(svgText.value), 'pasted SVG outline'); } catch (error) { outlineProblem(error); }
+  });
+  for (const id of ['finish-width','wall-thickness','cutter-height']) numberInput(id).addEventListener('input', () => { state.previewOk = false; setStatus('Settings changed'); summary.textContent = 'The settings changed. Generate the free preview again before buying.'; setBuyState(); });
+
+  buy.addEventListener('click', async () => {
+    if (!state.previewOk || state.checkoutPending) return;
+    state.checkoutPending = true; setBuyState();
+    try {
+      const response = await fetch('/api/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: 'export', design: { outline: state.outline, ...readOptions() } }) });
+      const data = await response.json();
+      if (!response.ok || !data.checkoutUrl) throw new Error(data.error || 'Checkout could not be opened.');
+      window.location.assign(data.checkoutUrl);
+    } catch (error) {
+      state.checkoutPending = false; payStatus.textContent = error.message || 'Checkout could not be opened. Please try again.'; setBuyState(); payStatus.textContent = error.message || 'Checkout could not be opened. Please try again.';
+    }
+  });
+
+  fetch('/api/config', { cache: 'no-store' }).then(r => r.json()).then(c => { state.paymentMode = c.mode; setBuyState(); }).catch(() => { state.paymentMode = 'unavailable'; setBuyState(); });
+  useOutline(sampleOutline('heart'), 'original heart sample');
+</script>

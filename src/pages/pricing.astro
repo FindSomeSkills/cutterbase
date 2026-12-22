@@ -1,0 +1,42 @@
+---
+import Pilot from '../layouts/Pilot.astro';
+---
+<Pilot title="Pricing | Cutterbase" description="Preview a cookie cutter for free in your browser. Pay $10 once to download one finished STL in millimetres. No account or subscription." path="/pricing/">
+  <article class="legal container">
+    <p class="section-label">Pricing</p>
+    <h1>Preview for free. Pay for the file you keep</h1>
+    <p class="updated">Last updated: 23 December 2026</p>
+    <div class="notice">One price, charged once by Waffo. There is no subscription, no automatic renewal and no account to cancel.</div>
+
+    <section class="price-tier" aria-labelledby="free-tier">
+      <div class="tier-heading"><h2 id="free-tier">Free preview</h2><p class="tier-price">$0</p></div>
+      <p>Open the maker and use it without signing in or entering payment details.</p>
+      <ul>
+        <li>Three original sample outlines: heart, star and round.</li>
+        <li>Your own closed SVG outline, processed in your browser.</li>
+        <li>Finished width, wall thickness and height controls.</li>
+        <li>A top-view drawing and mesh checks for the preview.</li>
+      </ul>
+      <p>The free preview does not give you the STL file, and the file is not stored on our server until you choose to buy.</p>
+    </section>
+
+    <section class="price-tier" aria-labelledby="export-tier">
+      <div class="tier-heading"><h2 id="export-tier">Cookie cutter STL export</h2><p class="tier-price">$10 <small>once</small></p></div>
+      <p>One payment covers one binary STL generated from one outline and one set of width, wall thickness and height values shown in the preview.</p>
+      <ul>
+        <li>A solid cutter ring with a flat top and bottom, in millimetres.</li>
+        <li>The geometry is checked as a closed, consistently joined triangle mesh before you can buy.</li>
+        <li>Download from the order confirmation page after Waffo confirms payment.</li>
+        <li>The download stays available for 30 days. Keep your own copy once downloaded.</li>
+        <li>Use the file for personal projects or to make and sell physical cookie cutters. Do not resell the STL itself or claim it as your own software output.</li>
+      </ul>
+      <p>Paying does not buy the source code, the browser tool, a subscription or unlimited variations. Change the outline or any setting and that is another design; generate its free preview before paying again.</p>
+      <p><a class="button" href="/maker/">Open the maker</a></p>
+    </section>
+
+    <h2>Payment and refunds</h2>
+    <p>Waffo Pancake is the merchant of record. Its hosted checkout shows the $10 total, currency USD and any applicable tax before you pay. Cutterbase receives the payment record, not your full card details.</p>
+    <p>If Waffo confirms your $10 payment but the STL will not generate or download, or it does not match the outline and settings shown in the preview, email <a href="mailto:hello@cutterbase.com">hello@cutterbase.com</a> with your order reference. I will fix it or refund the payment. Once you have downloaded an STL that matches the preview, this made-to-order digital file is generally final. This does not limit statutory rights.</p>
+    <p>No physical cutter is shipped. See the <a href="/terms/">terms</a> and <a href="/privacy/">privacy notice</a>.</p>
+  </article>
+</Pilot>

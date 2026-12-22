@@ -1,103 +1,42 @@
----
+﻿---
 import Pilot from '../layouts/Pilot.astro';
-import { SITE, ORDERING_OPEN } from '../lib/pilot.mjs';
-
-const title = 'Cutterbase — custom cookie cutter files, prepared by hand';
-const description = 'A small manual pilot for custom cookie cutter sellers. Send one design you have rights to use; I prepare the outline by hand and deliver a test cutter STL for $10.';
+import { SITE } from '../lib/pilot.mjs';
+const title = 'Cutterbase — cookie cutter STL maker for your own artwork';
+const description = 'Upload one closed SVG outline, set the finished width and download a 3D-printable cookie cutter STL. Preview the geometry free in your browser; export is $10 once.';
 ---
 <Pilot {title} {description} path="/">
-  {!ORDERING_OPEN && <div class="preview-flag"><div class="container"><p>Preview note: ordering is not connected yet. The order buttons are disabled until checkout is actually tested.</p></div></div>}
   <section class="hero container" aria-labelledby="page-title">
-    <h1 id="page-title">I'll turn one customer drawing into a cutter file for $10</h1>
-    <p class="standfirst">I'm building Cutterbase, a browser workbench for people who sell custom cookie cutters. The software isn't ready yet. Until it is, I'm preparing a few files by hand.</p>
-    <p class="plain">Send a design you have the rights to use and tell me the finished width you need. If it's a job I can take on, I'll redraw the outline, check it with you and send a test cutter STL for your slicer.</p>
+    <h1 id="page-title">Turn your artwork into a cookie cutter STL</h1>
+    <p class="standfirst">Upload one closed SVG outline. Cutterbase turns it into a watertight cutter wall and lets you download a binary STL in millimetres for your slicer.</p>
+    <p class="plain">No account. No upload queue. The preview runs in your browser, and you only pay $10 when you want the final file.</p>
     <div class="hero-actions">
-      <a class="button" href="#pilot">See what the $10 includes</a>
-      <a class="button-link" href="#how">What happens after you write</a>
+      <a class="button" href="/maker/">Open the cookie cutter maker</a>
+      <a class="button-link" href="/pricing/">Free preview · $10 per export</a>
     </div>
-    <p class="hero-facts">Manual service · one design · no account, no subscription</p>
+    <p class="hero-facts">Runs in your browser · SVG in, STL out · millimetres</p>
   </section>
-
-  <section class="section" id="pilot" aria-labelledby="pilot-title" data-commerce-state={ORDERING_OPEN ? 'open' : 'closed'}>
+  <section class="section" aria-labelledby="what-title">
     <div class="container">
-      <p class="section-label">Pilot options</p>
+      <p class="section-label">What it does</p>
       <div class="section-body">
-        <h2 id="pilot-title">Two ways to work with me now</h2>
-        <p class="section-intro">One is a real file job. The other is a refundable deposit toward the tool I'm still building. Neither button charges a recurring subscription.</p>
-        <article class="offer" aria-labelledby="offer-file">
-          <div class="offer-head"><h3 id="offer-file">One cutter file, prepared by hand</h3><div class="price">$10 <small>one file</small></div></div>
-          <p>This is a manual service. I look after one artwork from your customer, prepare its cutter outline and send it back as a test STL.</p>
-          <ul class="plain-list">
-            <li>One drawing, name or logo that you own or are permitted to use.</li>
-            <li>One finished size in millimetres, agreed before I start.</li>
-            <li>An outline check with you before delivery.</li>
-            <li>If I can't make a usable file for the job we agreed, I refund the $10 in full.</li>
-          </ul>
-          <div class="cta-row">
-            {SITE.pilotUrl ? <a class="button" href={SITE.pilotUrl} rel="noopener">Order the $10 pilot file</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="pilot">Ordering opens soon</span>}
-          </div>
-          <p class="fine">Checkout is hosted by Waffo. After payment, email the artwork, finished size and order reference to {SITE.contactEmail || 'the pilot inbox'}. I review the job before starting; if I can't make a usable file, I refund the $10.</p>
-        </article>
-        <article class="offer" aria-labelledby="offer-credit">
-          <div class="offer-head"><h3 id="offer-credit">Founding seller credit</h3><div class="price">$12 <small>refundable</small></div></div>
-          <p>If you'd like to back the workbench, you can reserve $12 of credit toward its first paid plan. This is not a working subscription, and it does not buy software access today.</p>
-          <ul class="plain-list">
-            <li>One-time reservation, not recurring billing.</li>
-            <li>I'm giving a $10 manual pilot my attention first; the browser tool comes after that.</li>
-            <li>You can ask for an unused credit to be refunded, including if the paid plan never opens.</li>
-          </ul>
-          <div class="cta-row">
-            {SITE.creditUrl ? <a class="button" href={SITE.creditUrl} rel="noopener">Reserve the founding seller credit</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="credit">Founding credit opens soon</span>}
-          </div>
-          <p class="fine">Please choose this only if you want to support an early, unfinished tool.</p>
-        </article>
+        <h2 id="what-title">From a flat outline to a cutter wall</h2>
+        <p>The maker reads a simple line drawing, scales it to the finished width you choose, and offsets the contour inward by your wall thickness. It extrudes that ring to the height you set.</p>
+        <p>The result is a solid binary STL in millimetres: outer cutting edge, inner wall, flat top and bottom. The free preview draws the outline and reports the mesh checks before you pay.</p>
+        <h3>What works today</h3>
+        <p>One closed outline from a plain SVG path or shape. Stars, hearts, circles and ordinary logos or lettering saved as a single outline are the intended input. Good contrast and a clean edge matter more than detail. The tool does not trace photos or fix an open drawing.</p>
+        <h3>What you pay for</h3>
+        <p>$10 once for one finished STL made from one outline and one set of settings. Generate as many free previews as you need first. The download link remains available for 30 days after payment.</p>
+        <p class="inline-links"><a href="/maker/">Open the maker</a><a href="/pricing/">Pricing details</a><a href="/privacy/">Privacy</a></p>
       </div>
     </div>
   </section>
-
-  <section class="section" id="how" aria-labelledby="how-title">
+  <section class="section personal" aria-labelledby="limits-title">
     <div class="container">
-      <p class="section-label">How it works</p>
+      <p class="section-label">The limits</p>
       <div class="section-body">
-        <h2 id="how-title">It starts with a real order</h2>
-        <p class="section-intro">There's no instant quote or automated tracing here. Every pilot is read and prepared by hand, which is why the number I take on is small.</p>
-        <ol class="workflow">
-          <li><strong>You book and send the job.</strong><p>Pay $10 at checkout, then email the artwork, the finished size in millimetres and the order reference. Ask first if you're unsure whether you own the rights.</p></li>
-          <li><strong>I look at it and reply.</strong><p>Some designs are not a good fit for hand tracing. If so, I tell you and refund the $10 in full without starting the file.</p></li>
-          <li><strong>We agree the outline.</strong><p>I redraw it and show you the shape and size for confirmation. If it isn't right, tell me then; I'll fix what I can before delivery.</p></li>
-          <li><strong>You test the STL.</strong><p>After we confirm the outline, you get the test cutter file to open in your own slicer and try with your own equipment.</p></li>
-        </ol>
-        <p class="aside-note">Selling sets in several sizes, or a cutter paired with a stamp? Mention that in your message. Those are the jobs I'm designing the future tool around.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="fit-title">
-    <div class="container">
-      <p class="section-label">Who it's for</p>
-      <div class="section-body">
-        <h2 id="fit-title">People already selling custom cutters</h2>
-        <dl class="fit-list">
-          <dt>Good fit</dt>
-          <dd>You take around five or more custom cutter orders a month, your customer gives you a drawing or lettering to reproduce, and you're willing to inspect the test file in your own slicer. You have permission to use that artwork.</dd>
-          <dt>Not a fit</dt>
-          <dd>You want a free file to play with, a complete 3D CAD package, an automatic photo-to-outline tool, or a guarantee that any file will print perfectly on any machine.</dd>
-          <dt>Not what I can promise</dt>
-          <dd>Food-contact approval, a particular print material, or a finished physical cutter. I send a digital test file; you decide whether it works for your setup.</dd>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <section class="section personal" aria-labelledby="plan-title">
-    <div class="container">
-      <p class="section-label">The plan</p>
-      <div class="section-body">
-        <h2 id="plan-title">The tool comes after the hand work</h2>
-        <p>If the manual files turn out to be useful, Cutterbase should grow into something quieter: a browser workbench where a seller can turn one design into several cutter sizes, pair it with a stamp, lay it out for a plate and keep the order together.</p>
-        <p>I'm not making you sign up for that promise today. First I want to see whether this one small job is worth paying for. The people who send real orders will decide what gets built.</p>
-        <p class="signoff">Thanks for looking. — Cutterbase</p>
-        <p class="inline-links"><a href="/privacy/">Privacy</a><a href="/terms/">Pilot terms</a><a href="/contact/">Contact</a></p>
+        <h2 id="limits-title">A small tool with a clear job</h2>
+        <p>Cutterbase does not model a whole scene, trace a photograph, change text into a font or promise your printer will print every wall. Check the dimensions and preview before you pay. If the file is wrong or the checkout mischarged you, email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>.</p>
+        <p class="signoff">Simple geometry, shown before you buy.</p>
       </div>
     </div>
   </section>

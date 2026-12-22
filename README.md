@@ -1,47 +1,59 @@
-# Cutterbase Gate 0
+# Cutterbase
 
-Gate 0 manual-pilot site for Cutterbase, live at https://cutterbase.com/. It is deliberately **noindex, nofollow**. The planned browser workbench is not implemented here. The page describes one $10 hand-prepared file and a refundable $12 founding-seller credit.
+Live at https://cutterbase.com/. Cutterbase is a browser cookie cutter maker: one closed SVG outline goes in; a watertight cutter ring and binary STL in millimetres come out. The free preview runs in the browser. The finished STL is a one-time $10 Waffo purchase.
 
-## Current status
+## Current status (2026-12-23, UTC early morning)
 
-- **Domain:** `cutterbase.com` is registered at Hostinger until 2027-12-23. Nameservers are delegated to Cloudflare (`clint` / `irma`). HTTPS is active; `www` and plain HTTP redirect to the apex.
-- **Mail:** `hello@cutterbase.com` routes through Cloudflare Email Routing to the verified owner inbox. A Waffo verification email sent to that address arrived in Gmail; the Waffo address-verification step then passed, which also proved the domain. Cloudflare email obfuscation is off, and the real address is visible in page HTML.
-- **Public checkout is closed.** The apex currently serves `data-commerce-state="closed"` and the API reports `mode: disabled`. Both Waffo test products were deactivated after the eligibility review below.
-- **Waffo blocker:** Waffo's official prohibited-products policy says it does not support “Human-Delivered Services”, meaning anything whose substance is a person doing the work. Cutterbase's $10 manual redraw/delivery is exactly that. The final business-review attestations were **not** signed and the store was **not** submitted. Do not flip this store live with the manual service and do not describe it as self-serve software.
-- **Waffo sandbox evidence only:** one $10 test-card order completed, the signed `order.completed` webhook marked only its intent paid in KV, and the public success page rendered the confirmation with a clear test-mode notice. This is not real revenue and does not prove production charging. A refund test and production checkout are not done. No real money has been received or spent.
-- **Gate 1:** not started. It needs ten real, rights-cleared difficult source files; self-made samples do not count.
-- **Gate 2:** not started. No real non-friend $12 prepayment or paid manual delivery exists. No seller outreach has been sent.
+- **Domain and mail:** `cutterbase.com` is registered at Hostinger to 2027-12-23 and delegated to Cloudflare. Apex and `www` are active; `www` and HTTP redirect to HTTPS apex. `hello@cutterbase.com` is a monitored forwarding inbox to the owner's verified address. Waffo's test verification email reached it; Cloudflare email obfuscation is off and the real mailto is in page HTML.
+- **Working software:** `/maker/` has three original samples and accepts a local closed SVG file or pasted SVG. The free preview uses ClipperLib inward offset and earcut to build a closed, consistently joined mesh; it reports the dimensions, wall, height, triangle count and watertightness. Open paths, multiple contours and collapsing wall settings are refused.
+- **Pricing:** dedicated `/pricing/`, `/terms/`, `/privacy/`, `/contact/` and `/success/` pages are live. $0 preview and $10 once per export. No account, credit, manual drawing offer, subscription or renewal. Checkout is hosted by Waffo Pancake as merchant of record.
+- **Waffo review: submitted and pending.** The final browser dashboard said `审核中` (“your business information has been submitted and is under review”). Waffo production SDK still reports `prodEnabled: false`. The test store is `STO_4bZ9TGG9ujltpcZx3pFirH`; active test product is `Cutterbase Maker - STL Export`, $10 USD, id `PROD_0wBMAzrLDX3peroHdsoZKM`.
+- **Live payments are not open.** Production `wrangler.toml` deliberately has `PAYMENT_MODE = "disabled"`, and the apex API reports disabled. The browser still generates and checks previews; the buy button is disabled and says checkout is not open yet. Do not claim the site is accepting real money.
+- **Only test revenue:** $0 real revenue, no customer orders and no payout. No real card was used.
 
-## Documents
+## Waffo sandbox proof (not production, not revenue)
 
-- [PLAN.md](PLAN.md) — product scope, gates, pricing and stop rules.
-- [BRAND-DOMAIN.md](BRAND-DOMAIN.md) — name evidence, voice and corrected visual direction.
-- [VALIDATION.md](VALIDATION.md) — controlled ledger for Gate 1 and Gate 2 evidence.
-- [OUTREACH.md](OUTREACH.md) — internal seller research and outreach draft; nothing has been sent.
+1. In a browser on `/maker/`, changed the heart to 90 mm wide, 1.4 mm wall and 15 mm high. The live page displayed a watertight 788-triangle mesh.
+2. Clicked `Pay & download STL`; hosted Pancake checkout showed `Cutterbase Maker - STL Export`, Test Mode, $10.00. Paid with Waffo's documented test Visa `4576 7500 0000 0110`.
+3. Payment succeeded. Signed `order.completed` reached `/api/webhook/waffo`; the webhook verified store, mode, product name, USD and $10 before changing that intent to paid.
+4. `/api/order` returned paid, downloadable, order `ORD_4mpbN0k6Ucs19ezaPP0nkg`, in test mode. `/success/` showed the download. Downloaded `cutterbase-38f737d8.stl`: 39,484 bytes, 788 triangles, bounds X −45..45, Y −40.671..40.671, Z 0..15 mm — matching the 90 × 81.3 × 15 mm preview.
+5. Initiated a full $10 refund from the Waffo dashboard for that sandbox payment. Waffo's SDK reported `payments[0].isFullyRefunded: true`, `refundStatus: refunded`. Signed `refund.succeeded` set the intent status to refunded and wrote a revocation tombstone. `/api/file?intent=…` then returned 403; `/api/order` returned paid false, refundable state refunded.
+6. Negative deployed checks: checkout GET 405; unknown product/missing design 400; impossible wall 422; invalid webhook signature 401; unknown valid intent 404. Unit checks also cover wrong store/mode/product/amount, event replay, and refund revocation.
 
-## Local commands
+The test order and refund are **not** sales. The old manual-pilot test order visible in sandbox history predates the owner's pivot and is not a current product.
 
-Run from this directory:
+## Activation after Waffo approves
+
+Waffo says reviews usually take 1–3 business days. Approval is external; do not bypass it by setting `PAYMENT_MODE=live` while `prodEnabled` is false.
+
+After approval and receipt of the production API key:
+
+1. Using production credentials, publish the active test export to production and list production products to confirm amount/name. Keep the same `PROD_0wBMAzrLDX3peroHdsoZKM` only if returned for this store.
+2. Register a separate production webhook (`testMode: false`) at `https://cutterbase.com/api/webhook/waffo` for `order.completed` and `refund.succeeded`. Confirm it in production GraphQL; do not reuse the sandbox webhook.
+3. Replace the Pages encrypted `WAFFO_PRIVATE_KEY` with the production key. Set runtime vars `WAFFO_ENVIRONMENT=prod`, `PAYMENT_MODE=live`, `PAYMENT_COPY_READY=true`. The store/product IDs in `wrangler.toml` are not secrets.
+4. Run `npm test`, `npm run verify`, deploy, then check apex `/api/config` reports live and `/maker/` enables the button. Create a production checkout and verify amount/name/no Test Mode banner. Do not submit a real card without an owner-authorised payment method. Only real customer payments count as revenue.
+5. If Waffo requests changes, edit the same store, re-run self-check, resubmit; do not describe the tool as anything other than browser software.
+
+## Source map
+
+- [src/lib/geometry.js](src/lib/geometry.js): input validation, mm scaling, inward offset, closed mesh, binary STL, STL readback and original samples.
+- [src/lib/svg-outline.js](src/lib/svg-outline.js): browser-only parser for one closed SVG outline. Preview files are not uploaded.
+- [src/pages/maker.astro](src/pages/maker.astro): free browser preview, option controls, buy button.
+- [functions/api/checkout.js](functions/api/checkout.js): validates and stores the design, creates a Waffo hosted session.
+- [functions/api/webhook/waffo.js](functions/api/webhook/waffo.js): verifies signed events, validates product/amount/store/env, idempotent paid/refund state.
+- [functions/api/file.js](functions/api/file.js): regenerates and returns STL only for a paid, non-refunded export in the current environment.
+- [wrangler.toml](wrangler.toml): Pages project, KV binding, non-secret runtime IDs. Current mode is disabled while review is pending.
+- [VALIDATION.md](VALIDATION.md): evidence ledger. [PLAN.md](PLAN.md) and [BRAND-DOMAIN.md](BRAND-DOMAIN.md) retain earlier planning; the owner’s 2026-12-23 direction and this README supersede the manual-pilot sections.
+
+## Local checks
 
 ```powershell
 npm ci
 npm run dev
-npm run test:payments
+npm test
 npm run verify
 ```
 
-`npm run verify` builds six static pages (home, privacy, pilot terms, contact, order status, 404), audits metadata, links, noindex and offer wording, renders the main pages at 1440, 768 and 390 pixels, checks light/dark/no-JavaScript states, horizontal overflow, browser errors and requests, and saves screenshots under `.check/`.
+`npm test` runs deterministic geometry checks (star, heart, round, exact mm bounds, thicker/taller material monotonicity, invalid wall/path rejection, binary STL round-trip) and payment/file-state checks (paid receipt, download, refund revocation, wrong event rejection, disable switch). `npm run verify` builds eight static pages, audits noindex and software-only wording, renders 21 responsive combinations, tests light/dark/no-JS, and drives the maker in Chromium: initial preview, star selection, width change, uploaded SVG triangle, open-path refusal and disabled payment when mode is disabled. Screenshots are saved under `.check/`.
 
-`npm run test:payments` checks payment modes, both prices, duplicate webhook delivery, wrong store/mode/product/amount rejection, refund revocation and non-resurrection of an older paid event. These are isolated checks; they do not substitute for deployed endpoint tests.
-
-## Infrastructure
-
-Cloudflare Pages project: `cutterbase-pilot`. Functions and KV binding are declared in `wrangler.toml`. `WAFFO_PRIVATE_KEY` is an encrypted Pages secret; sandbox identifiers exist only in the owner's `.dsh` credentials directory and the non-secret resource IDs in `wrangler.toml`. No credentials belong in this repository.
-
-The disabled Functions remain in place for a future eligible digital-only offer. Before any live activation:
-
-1. Resolve Waffo's prohibition on human-delivered services. The $10 manual service and the $12 credit-ahead-of-software must not be represented as approved digital goods to pass review.
-2. Obtain Waffo production approval and the corresponding production credentials; create separate production webhooks (`testMode: false`) and confirm products are published.
-3. Re-enable only the eligible product(s), update public claims/terms and business details, and test a production hosted checkout for $10/$12 without submitting a real card unless the owner has authorised that payment. Never treat a sandbox receipt as revenue.
-
-Signed webhook events are the only source of `paid`. The browser return URL only reads `/api/order?intent=…`. The order state verifies store, environment, product name, currency and amount before granting paid status; refund events write a terminal revocation tombstone. Paid records never expire.
+Secrets live only in the owner's `.dsh` credential files and encrypted Pages secrets; they are never placed in this repository, client bundles, logs or messages.

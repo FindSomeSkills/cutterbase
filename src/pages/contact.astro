@@ -1,22 +1,18 @@
 ---
 import Pilot from '../layouts/Pilot.astro';
-import { SITE, ORDERING_OPEN } from '../lib/pilot.mjs';
+import { SITE } from '../lib/pilot.mjs';
 ---
-<Pilot title="Contact | Cutterbase" description="How to reach Cutterbase about the manual cookie cutter pilot, and the current ordering status." path="/contact/">
+<Pilot title="Contact | Cutterbase" description="Reach Cutterbase support about the browser cookie cutter maker, an STL download or a Waffo order." path="/contact/">
   <article class="legal container">
-    <p class="section-label">Pilot contact</p>
-    <h1>Bring me one real order</h1>
+    <p class="section-label">Cutterbase support</p>
+    <h1>Email a real question about the tool or a file</h1>
     <p class="updated">Last updated: 23 December 2026</p>
-    {SITE.contactEmail ? <div class="contact-box"><h2>The pilot inbox is open</h2><p>Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. Describe the design, finished width in millimetres, and when you need it. Attach only artwork you own or have permission to use. Do not include passwords or payment details.</p><a class="button" href={`mailto:${SITE.contactEmail}?subject=Cookie%20cutter%20pilot%20brief`}>Start a pilot brief</a></div> : <div class="contact-box"><h2>The inbox is being prepared</h2><p>This is the pre-launch pilot page. I have not published a contact address or opened ordering yet. When the pilot inbox is live, the address will appear here and no form will ask for artwork on this static site.</p>{ORDERING_OPEN ? <p>A checkout link is configured for the pilot; use the order confirmation receipt to reach support if you need help.</p> : <p>No payment or artwork submission is being accepted through this site at present.</p>}</div>}
-    <h2>What helps when you write</h2>
-    <ul>
-      <li>The kind of artwork and how you own or are licensed to use it.</li>
-      <li>The finished width or height you need, in millimetres, and whether it must fit your printer bed.</li>
-      <li>Whether it is one cutter, several sizes, or a cutter with a matching stamp.</li>
-      <li>A clear description of what went wrong with your current approach, if anything.</li>
-      <li>The deadline or delivery window you have in mind.</li>
-    </ul>
-    <h2>What I will do first</h2>
-    <p>I look at the job by hand and tell you whether it is a fit before taking money. If it is a clear no, I will say so. If it is a yes, we confirm the scope, size, price and delivery window before payment. The browser workbench is not open yet, so please do not send a brief expecting an instant file.</p>
+    {SITE.contactEmail ? <div class="contact-box"><h2>The inbox is open</h2><p>Email <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>. This is a monitored support address for Cutterbase. Do not send passwords, full card numbers, identity documents or payment details.</p><a class="button" href={`mailto:${SITE.contactEmail}?subject=Cutterbase%20support`}>Email Cutterbase</a></div> : <div class="contact-box"><h2>The inbox is being prepared</h2><p>No support address is published yet.</p></div>}
+    <h2>For a payment or download problem</h2>
+    <p>Include your Cutterbase order reference, the amount shown and what went wrong. If the STL will not download, say which button you pressed and whether you tried another browser on the same connection. If the generated shape looks wrong, describe the outline you loaded and the finished width, wall thickness and height you set. Do not send your card number to Cutterbase; Waffo's receipt already identifies the payment.</p>
+    <h2>For a maker or SVG problem</h2>
+    <p>Tell me whether it is one of the original samples or your own SVG. If the tool refused the file, quote the message shown under the preview. A simple SVG outline with a single closed contour is the supported input. Photos, multiple separate shapes, holes in a drawing and protected third-party artwork are not accepted by this version.</p>
+    <h2>What to expect</h2>
+    <p>I read real support mail about this tool and answer as soon as I can. I cannot promise a delivery time or custom drawing help by email. If a paid STL cannot be generated or differs from its preview, the <a href="/terms/">terms</a> explain the fix-or-refund route.</p>
   </article>
 </Pilot>
