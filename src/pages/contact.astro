@@ -3,7 +3,7 @@ import Pilot from '../layouts/Pilot.astro';
 import { SITE } from '../lib/pilot.mjs';
 const gmailCompose = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SITE.contactEmail)}&su=${encodeURIComponent('Cutterbase support')}`;
 ---
-<Pilot title="Contact | Cutterbase" description="Reach Cutterbase support about the browser cookie cutter maker, an STL download or a Waffo order." path="/contact/">
+<Pilot title="Contact | Cutterbase" description="Reach Cutterbase support about the browser cookie cutter maker, an STL download or a Waffo order." path="/contact/" indexable>
   <article class="legal container">
     <p class="section-label">Cutterbase support</p>
     <h1>Email a real question about the tool or a file</h1>

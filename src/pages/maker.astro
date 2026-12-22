@@ -3,7 +3,7 @@ import Pilot from '../layouts/Pilot.astro';
 const title = 'Cookie cutter maker | Cutterbase';
 const description = 'Make a 3D-printable cookie cutter STL from one closed SVG outline. Free browser preview, $10 final download in millimetres.';
 ---
-<Pilot {title} {description} path="/maker/">
+<Pilot {title} {description} path="/maker/" indexable>
   <section class="maker-page container" aria-labelledby="maker-title">
     <p class="section-label">Cookie cutter maker</p>
     <h1 id="maker-title">Your outline, in <span class="hl">millimetres</span></h1>

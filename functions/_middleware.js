@@ -8,6 +8,8 @@ export async function onRequest(context) {
   const headers = new Headers(response.headers);
   if (!headers.has('x-content-type-options')) headers.set('x-content-type-options', 'nosniff');
   if (!headers.has('referrer-policy')) headers.set('referrer-policy', 'strict-origin-when-cross-origin');
-  headers.set('x-robots-tag', 'noindex, nofollow');
+  if (url.pathname === '/success' || url.pathname.startsWith('/success/')) {
+    headers.set('x-robots-tag', 'noindex, nofollow');
+  }
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }

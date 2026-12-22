@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node
 import { extname, join, relative } from 'node:path';
 import { chromium } from 'playwright';
 import { SITE } from '../src/lib/pilot.mjs';
+import { INDEXABLE_PAGES, PRIVATE_PAGES, INDEX_ROBOTS, NOINDEX_ROBOTS } from '../src/lib/indexing.mjs';
+import { onRequest as middleware } from '../functions/_middleware.js';
 
 const root = process.cwd(), dist = join(root, 'dist'), check = join(root, '.check');
 mkdirSync(check, { recursive: true });
@@ -29,13 +31,23 @@ const required = {
   'terms/index.html': ['Refunds', 'merchant of record', '$10'],
 };
 const ids = new Map(), links = [];
+const routeForFile = rel => rel === 'index.html' ? '/' : rel === '404.html' ? '/404/' : '/' + rel.replace(/\/index\.html$/, '/');
+const expectedIndexableRoutes = INDEXABLE_PAGES.map(page => page.path);
+const actualIndexableRoutes = [];
 for (const file of files) {
   const rel = relative(dist, file).replaceAll('\\', '/'), html = readFileSync(file, 'utf8');
+  const route = routeForFile(rel);
   ids.set(rel, new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1])));
   if (!/<title>[^<]+<\/title>/.test(html)) no('Missing title', rel);
   if (!/<meta name="description" content="[^"]+"/.test(html)) no('Missing description', rel);
   if (!html.includes(`<link rel="canonical" href="${SITE.origin}/`)) no('Canonical', rel);
-  if (!/<meta name="robots" content="noindex, nofollow"/.test(html)) no('Noindex meta', rel);
+  if (expectedIndexableRoutes.includes(route)) {
+    if (!html.includes(`<meta name="robots" content="${INDEX_ROBOTS}"`)) no('Public pages must allow indexing', rel);
+    if (html.includes('noindex')) no('Noindex remains on public page', rel);
+    actualIndexableRoutes.push(route);
+  } else if (!PRIVATE_PAGES.includes(route) || !html.includes(`<meta name="robots" content="${NOINDEX_ROBOTS}"`)) {
+    no('Private pages must stay noindex', rel);
+  }
   if ((html.match(/<h1[\s>]/g) || []).length !== 1) no('One H1 per page', rel);
   const visible = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/g, ' ');
   if (/[\u4e00-\u9fff]/.test(visible)) no('Chinese leaked to English page', rel);
@@ -45,6 +57,8 @@ for (const file of files) {
   for (const token of required[rel] || []) if (!html.includes(token) && !readable.includes(token)) no('Required software wording/control', `${rel}: ${token}`);
   for (const m of html.matchAll(/href="([^"]+)"/g)) links.push({ from: rel, href: m[1] });
 }
+if (JSON.stringify([...actualIndexableRoutes].sort()) === JSON.stringify([...expectedIndexableRoutes].sort())) yes('Indexable pages match the sitemap allowlist exactly');
+else no('Indexable page allowlist', `expected ${expectedIndexableRoutes.join(', ')}; got ${actualIndexableRoutes.join(', ')}`);
 for (const { from, href } of links) {
   if (/^(?:https?:|mailto:|tel:)/.test(href)) continue;
   const [pathAndQuery, fragment] = href.split('#'), pathOnly = pathAndQuery.split('?')[0];
@@ -53,11 +67,51 @@ for (const { from, href } of links) {
   if (!existsSync(join(dist, targetRel))) no('Broken internal link', `${from} -> ${href}`);
   else if (fragment && !ids.get(targetRel)?.has(fragment)) no('Broken local fragment', `${from} -> ${href}`);
 }
-yes('Static metadata, noindex, software-only wording and internal-link audit');
+yes('Static metadata, robots allowlist, software-only wording and internal-link audit');
+
+const robotsFile = join(dist, 'robots.txt');
+if (!existsSync(robotsFile)) no('robots.txt missing', robotsFile);
+else {
+  const robotsText = readFileSync(robotsFile, 'utf8');
+  if (/^\s*Disallow:\s*\/\s*$/m.test(robotsText)) no('robots.txt blocks the site', robotsText);
+  if (!/^\s*Allow:\s*\/\s*$/m.test(robotsText)) no('robots.txt must allow crawling', robotsText);
+  if (!robotsText.includes(`Sitemap: ${SITE.origin}/sitemap.xml`)) no('robots.txt sitemap declaration', robotsText);
+  if (!failed.some(item => item.startsWith('robots.txt'))) yes('robots.txt allows crawling and declares the canonical sitemap');
+}
+const sitemapFile = join(dist, 'sitemap.xml');
+if (!existsSync(sitemapFile)) no('sitemap.xml missing', sitemapFile);
+else {
+  const sitemapXml = readFileSync(sitemapFile, 'utf8');
+  const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  const expectedLocs = expectedIndexableRoutes.map(path => SITE.origin + path).sort();
+  if (JSON.stringify([...locs].sort()) !== JSON.stringify(expectedLocs)) no('sitemap URL set', `expected ${expectedLocs.join(', ')}; got ${locs.join(', ')}`);
+  else yes('Sitemap lists only the six canonical public URLs');
+  if (!sitemapXml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">') || !sitemapXml.trim().endsWith('</urlset>')) no('Sitemap XML wrapper', 'missing urlset namespace or closing tag');
+  if (locs.some(loc => loc.includes('/success/') || loc.includes('/404/'))) no('Sitemap contains private URLs', locs.join(', '));
+  const lastmods = [...sitemapXml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(m => m[1]);
+  if (lastmods.length !== expectedLocs.length || lastmods.some(value => !/^\d{4}-\d{2}-\d{2}$/.test(value))) no('Sitemap lastmod values', lastmods.join(', '));
+}
+const headersFile = join(dist, '_headers');
+if (!existsSync(headersFile)) no('_headers missing from build', headersFile);
+else {
+  const beforeHeaderChecks = failed.length;
+  const headerBlocks = readFileSync(headersFile, 'utf8').trim().split(/\r?\n\s*\r?\n/);
+  const globalBlock = headerBlocks.find(block => block.trim().split(/\r?\n/)[0].trim() === '/*');
+  if (!globalBlock || /x-robots-tag\s*:/i.test(globalBlock)) no('Global response headers still contain X-Robots-Tag', globalBlock || 'global block missing');
+  for (const pattern of ['/success/', '/success/*']) {
+    const block = headerBlocks.find(candidate => candidate.trim().split(/\r?\n/)[0].trim() === pattern);
+    if (!block || !/x-robots-tag\s*:\s*noindex,\s*nofollow/i.test(block)) no('Success response must stay noindex', pattern);
+  }
+  const publicResponse = await middleware({ request: new Request('https://cutterbase.com/maker/'), next: async () => new Response('ok', { status: 200 }) });
+  if (publicResponse.headers.has('x-robots-tag')) no('Middleware adds noindex to a public page', publicResponse.headers.get('x-robots-tag'));
+  const successResponse = await middleware({ request: new Request('https://cutterbase.com/success/?intent=test'), next: async () => new Response('ok', { status: 200 }) });
+  if (successResponse.headers.get('x-robots-tag') !== NOINDEX_ROBOTS) no('Middleware missing success noindex', successResponse.headers.get('x-robots-tag') || 'absent');
+  if (failed.length === beforeHeaderChecks) yes('Global X-Robots-Tag removed; success headers stay scoped noindex in static headers and Functions middleware');
+}
 for (const icon of ['favicon.svg', 'favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png']) if (!existsSync(join(dist, icon)) || statSync(join(dist, icon)).size < 100) no('Missing icon', icon);
 yes('Icons present in build');
 
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
 const server = createServer((req, res) => {
   let p = decodeURIComponent((req.url || '/').split('?')[0]);
   if (p === '/api/config') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify({ mode: 'disabled', currency: 'USD', products: [{ key: 'export', label: 'Cookie cutter STL file', amount: '10.00', available: false }], version: 1 })); return; }

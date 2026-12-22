@@ -1,9 +1,11 @@
 ---
 import { SITE } from '../lib/pilot.mjs';
+import { INDEX_ROBOTS, NOINDEX_ROBOTS } from '../lib/indexing.mjs';
 import '../styles/pilot.css';
 
-const { title, description, path = '/' } = Astro.props;
+const { title, description, path = '/', indexable = false } = Astro.props;
 const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path : path + '/');
+const robots = indexable ? INDEX_ROBOTS : NOINDEX_ROBOTS;
 ---
 <!doctype html>
 <html lang="en">
@@ -12,9 +14,10 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="robots" content="noindex, nofollow" />
+    <meta name="robots" content={robots} />
     <meta name="theme-color" content="#fff8ee" />
     <link rel="canonical" href={canonical} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
