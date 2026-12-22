@@ -31,12 +31,12 @@ const description = 'A small manual pilot for custom cookie cutter sellers. Send
             <li>One drawing, name or logo that you own or are permitted to use.</li>
             <li>One finished size in millimetres, agreed before I start.</li>
             <li>An outline check with you before delivery.</li>
-            <li>If I can't make a usable file for the job we agreed, you don't pay.</li>
+            <li>If I can't make a usable file for the job we agreed, I refund the $10 in full.</li>
           </ul>
           <div class="cta-row">
             {SITE.pilotUrl ? <a class="button" href={SITE.pilotUrl} rel="noopener">Order the $10 pilot file</a> : <span class="button button-disabled" aria-disabled="true" data-checkout="pilot">Ordering opens soon</span>}
           </div>
-          <p class="fine">No upload form on this page yet. I'll confirm the scope, delivery window and how to send the artwork before you pay.</p>
+          <p class="fine">Checkout is hosted by Waffo. After payment, email the artwork, finished size and order reference to {SITE.contactEmail || 'the pilot inbox'}. I review the job before starting; if I can't make a usable file, I refund the $10.</p>
         </article>
         <article class="offer" aria-labelledby="offer-credit">
           <div class="offer-head"><h3 id="offer-credit">Founding seller credit</h3><div class="price">$12 <small>refundable</small></div></div>
@@ -62,10 +62,10 @@ const description = 'A small manual pilot for custom cookie cutter sellers. Send
         <h2 id="how-title">It starts with a real order</h2>
         <p class="section-intro">There's no instant quote or automated tracing here. Every pilot is read and prepared by hand, which is why the number I take on is small.</p>
         <ol class="workflow">
-          <li><strong>You tell me about the job.</strong><p>The artwork, the size you need in millimetres, and what it's for. You don't need to send the file yet; ask first if you're unsure whether you own the rights.</p></li>
-          <li><strong>I look at it and reply.</strong><p>Some designs are not a good fit for hand tracing. If so, I'll tell you before any money changes hands.</p></li>
+          <li><strong>You book and send the job.</strong><p>Pay $10 at checkout, then email the artwork, the finished size in millimetres and the order reference. Ask first if you're unsure whether you own the rights.</p></li>
+          <li><strong>I look at it and reply.</strong><p>Some designs are not a good fit for hand tracing. If so, I tell you and refund the $10 in full without starting the file.</p></li>
           <li><strong>We agree the outline.</strong><p>I redraw it and show you the shape and size for confirmation. If it isn't right, tell me then; I'll fix what I can before delivery.</p></li>
-          <li><strong>You test the STL.</strong><p>After paying $10, you get the test cutter file to open in your own slicer and try with your own equipment.</p></li>
+          <li><strong>You test the STL.</strong><p>After we confirm the outline, you get the test cutter file to open in your own slicer and try with your own equipment.</p></li>
         </ol>
         <p class="aside-note">Selling sets in several sizes, or a cutter paired with a stamp? Mention that in your message. Those are the jobs I'm designing the future tool around.</p>
       </div>

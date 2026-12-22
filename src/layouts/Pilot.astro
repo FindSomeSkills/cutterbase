@@ -1,5 +1,5 @@
 ---
-import { SITE, ORDERING_OPEN } from '../lib/pilot.mjs';
+import { SITE } from '../lib/pilot.mjs';
 import '../styles/pilot.css';
 
 const { title, description, path = '/' } = Astro.props;
@@ -56,7 +56,7 @@ const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path 
     </main>
     <footer class="site-footer">
       <div class="container footer-row">
-        <p><strong>Cutterbase</strong> · {ORDERING_OPEN ? 'A small manual pilot for custom cookie cutter sellers.' : 'A pre-launch manual pilot. No ordering is connected on this site yet.'}</p>
+        <p><strong>Cutterbase</strong> · A small manual pilot for custom cookie cutter sellers.</p>
         <div class="footer-links">
           <a href="/privacy/">Privacy</a>
           <a href="/terms/">Pilot terms</a>

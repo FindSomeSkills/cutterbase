@@ -8,9 +8,11 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview --port 4321",
+    "test:payments": "node scripts/test-payments.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
+    "@waffo/pancake-ts": "0.30.0",
     "astro": "^5.6.1"
   },
   "devDependencies": {

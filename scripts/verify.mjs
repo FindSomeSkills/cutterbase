@@ -26,11 +26,12 @@ const files = [];
     else if (name.endsWith('.html')) files.push(file);
   }
 })(dist);
-const expected = ['404.html', 'contact/index.html', 'index.html', 'privacy/index.html', 'terms/index.html'];
-if (JSON.stringify(files.map(f => relative(dist, f).replaceAll('\\', '/')).sort()) === JSON.stringify(expected)) yes('Only the five Gate 0 pages were built');
+const expected = ['404.html', 'contact/index.html', 'index.html', 'privacy/index.html', 'success/index.html', 'terms/index.html'];
+if (JSON.stringify(files.map(f => relative(dist, f).replaceAll('\\', '/')).sort()) === JSON.stringify(expected)) yes('Only the six expected pages were built');
 else no('Expected pages', files.map(f => relative(dist, f)).join(', '));
 
-const requiredText = ['software isn\'t ready yet', 'turn one customer drawing into a cutter file for $10', '$10', '$12', 'refundable', 'Ordering opens soon'];
+const requiredText = ['software isn\'t ready yet', 'turn one customer drawing into a cutter file for $10', '$10', '$12', 'refundable'];
+if (!ORDERING_OPEN) requiredText.push('Ordering opens soon');
 const forbiddenText = ['Example Toolbox', 'Unix timestamp', 'Lorem ipsum', 'Checkout pending approval', 'Start free', 'AI magic'];
 const ids = new Map();
 const links = [];
@@ -53,6 +54,7 @@ const home = readFileSync(join(dist, 'index.html'), 'utf8');
 for (const token of requiredText) if (!home.includes(token)) no('Required offer text', token);
 if (ORDERING_OPEN) {
   if (/data-checkout="(?:pilot|credit)"/.test(home)) no('Open build still shows disabled checkout', 'data-checkout');
+  if (home.includes('Preview note')) no('Open build still shows preview warning', 'Preview note');
 } else {
   if (!home.includes('data-commerce-state="closed"')) no('Commerce state', 'closed state missing');
   if (!home.includes('Ordering opens soon') || !home.includes('Founding credit opens soon')) no('Closed checkout labels', 'missing');
@@ -62,6 +64,7 @@ for (const { from, href } of links) {
   if (/^(?:https?:|mailto:|tel:)/.test(href)) continue;
   const [pathAndQuery, fragment] = href.split('#');
   const pathOnly = pathAndQuery.split('?')[0];
+  if (pathOnly.startsWith('/api/')) continue;
   const targetRel = pathOnly === '' ? from
     : pathOnly === '/' ? 'index.html'
     : /\.(?:css|js|png|svg|txt|xml)$/.test(pathOnly) ? pathOnly.slice(1)
@@ -118,7 +121,7 @@ async function pageCheck(route, viewport, opts = {}) {
   return { route, viewport, status: response?.status(), errors, external, ...state };
 }
 
-for (const route of ['/', '/privacy/', '/terms/', '/contact/']) {
+for (const route of ['/', '/privacy/', '/terms/', '/contact/', '/success/']) {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 768, height: 1024 }, { width: 390, height: 844 }]) {
     const r = await pageCheck(route, viewport);
     if (r.scrollWidth > r.width) no('Horizontal overflow', `${route} ${viewport.width}px: ${r.scrollWidth} > ${r.width}`);
@@ -128,13 +131,13 @@ for (const route of ['/', '/privacy/', '/terms/', '/contact/']) {
     if (r.brightness < 140) no('Default light theme', `${route}: brightness ${r.brightness}`);
   }
 }
-yes('12 responsive no-JS-free light renders: no overflow, no browser errors, no external requests');
+yes('15 responsive light renders: no overflow, no browser errors, no external requests');
 
-for (const route of ['/', '/privacy/', '/terms/', '/contact/']) {
+for (const route of ['/', '/privacy/', '/terms/', '/contact/', '/success/']) {
   const r = await pageCheck(route, { width: 1280, height: 900 }, { colorScheme: 'dark' });
   if (r.theme !== 'light' || r.brightness < 140) no('Dark OS preference must still start light', `${route}: ${r.theme}/${r.brightness}`);
 }
-for (const route of ['/', '/privacy/', '/terms/', '/contact/']) {
+for (const route of ['/', '/privacy/', '/terms/', '/contact/', '/success/']) {
   const r = await pageCheck(route + '?theme=dark', { width: 1280, height: 900 });
   if (r.theme !== 'dark' || r.brightness >= 70) no('Explicit dark theme', `${route}: ${r.theme}/${r.brightness}`);
 }

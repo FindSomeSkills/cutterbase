@@ -1,0 +1,81 @@
+---
+import Pilot from '../layouts/Pilot.astro';
+import { SITE } from '../lib/pilot.mjs';
+---
+<Pilot title="Order status | Cutterbase" description="Check whether Waffo has confirmed your Cutterbase manual pilot payment or founding seller credit." path="/success/">
+  <section class="container order-page" aria-labelledby="order-title">
+    <p class="section-label">Order status</p>
+    <h1 id="order-title">Checking your order</h1>
+    <p id="order-intro" class="order-intro" aria-live="polite">This page asks Cutterbase for the signed payment record. It only shows paid after Waffo confirms the payment.</p>
+    <p id="sandbox-note" class="sandbox-note" hidden>This is a test-mode order. No real money moved.</p>
+    <div id="order-panel" class="order-panel" hidden>
+      <dl class="order-facts">
+        <div><dt>Order</dt><dd id="order-label"></dd></div>
+        <div><dt>Amount</dt><dd id="order-amount"></dd></div>
+        <div><dt>Reference</dt><dd id="order-ref"></dd></div>
+      </dl>
+      <div id="order-next"></div>
+    </div>
+    <noscript><p>This status page needs JavaScript to read the payment record. If you have a Waffo receipt, email it to {SITE.contactEmail || 'the pilot inbox shown on the contact page'} and I will check it by hand.</p></noscript>
+    <p class="inline-links"><a href="/">Back to Cutterbase</a><a href="/contact/">Contact</a><a href="/terms/">Pilot terms</a></p>
+  </section>
+</Pilot>
+<script is:inline define:vars={{ contactEmail: SITE.contactEmail }}>
+  (() => {
+    const intro = document.getElementById('order-intro');
+    const title = document.getElementById('order-title');
+    const sandbox = document.getElementById('sandbox-note');
+    const panel = document.getElementById('order-panel');
+    const label = document.getElementById('order-label');
+    const amount = document.getElementById('order-amount');
+    const ref = document.getElementById('order-ref');
+    const next = document.getElementById('order-next');
+    const intent = new URL(location.href).searchParams.get('intent');
+    if (!intent || !/^[0-9a-f-]{36}$/i.test(intent)) {
+      title.textContent = 'No order reference';
+      intro.textContent = 'Open this page from the link Waffo returned after checkout, or use the receipt Waffo emailed you.';
+      return;
+    }
+    let attempts = 0;
+    const paragraph = (text) => { const p = document.createElement('p'); p.textContent = text; next.replaceChildren(p); };
+    const flow = () => {
+      fetch('/api/order?intent=' + encodeURIComponent(intent), { cache: 'no-store' })
+        .then(async response => ({ status: response.status, data: await response.json() }))
+        .then(({ status, data }) => {
+          if (!data.ok) {
+            title.textContent = status === 404 ? 'We could not find that order' : 'We could not check that reference';
+            intro.textContent = data.error || 'Please check the link from your receipt.';
+            return;
+          }
+          label.textContent = data.label || 'Cutterbase order';
+          amount.textContent = '$' + Number(data.amount).toFixed(2) + ' USD';
+          ref.textContent = data.orderId || intent;
+          panel.hidden = false;
+          sandbox.hidden = data.mode !== 'test';
+          if (data.status === 'paid') {
+            title.textContent = data.product === 'credit' ? 'Founding seller credit confirmed' : 'Payment received';
+            intro.textContent = data.product === 'credit'
+              ? 'Waffo has confirmed your $12 payment. Your credit is recorded as unused.'
+              : 'Waffo has confirmed your $10 payment. The next step is to send the job by email.';
+            if (data.product === 'credit') {
+              paragraph('Keep this reference and your Waffo receipt. The browser workbench is not open yet. You can ask for the unused credit to be refunded at any time. When a paid plan opens, email ' + (contactEmail || 'the pilot inbox') + ' with this reference to apply it.');
+            } else {
+              paragraph('Email your artwork, the finished width in millimetres, and this reference to ' + (contactEmail || 'the pilot inbox') + '. I will check that I can prepare the outline by hand before starting. If I cannot make a usable file for the agreed job, I will refund the $10.');
+            }
+            if (data.mode === 'test') paragraph('This confirmation comes from Waffo test mode. It does not represent a live sale.');
+          } else if (data.status === 'refunded') {
+            title.textContent = 'This order has been refunded';
+            intro.textContent = 'The payment record is marked refunded. Your card issuer or Waffo receipt shows the return separately.';
+            paragraph('Nothing further is owed on this order. If you need help, email ' + (contactEmail || 'the pilot inbox') + ' with the reference above.');
+          } else {
+            title.textContent = 'Waiting for Waffo to confirm';
+            intro.textContent = 'The checkout was opened, but the signed payment confirmation has not arrived yet. This page will check again briefly.';
+            if (attempts++ < 12) setTimeout(flow, 3000);
+            else paragraph('Still pending. Check your Waffo receipt first, then email ' + (contactEmail || 'the pilot inbox') + ' with the reference above if you were charged.');
+          }
+        })
+        .catch(() => { title.textContent = 'Could not reach the order check'; intro.textContent = 'Check your connection and reload this page. Your payment record is not stored in this browser.'; });
+    };
+    flow();
+  })();
+</script>

@@ -1,0 +1,17 @@
+name = "cutterbase-pilot"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-22"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+WAFFO_ENVIRONMENT = "test"
+PAYMENT_MODE = "disabled"
+PAYMENT_COPY_READY = "false"
+WAFFO_STORE_ID = "STO_4bZ9TGG9ujltpcZx3pFirH"
+WAFFO_MERCHANT_ID = "MER_1l7qGX0zPBqepqlpTRAh0z"
+WAFFO_PILOT_PRODUCT_ID = "PROD_0wBMAzrLDX3peroHdsoZKM"
+WAFFO_CREDIT_PRODUCT_ID = "PROD_7fzm8MEqqdCGSVdxHjTJLL"
+
+[[kv_namespaces]]
+binding = "ORDERS"
+id = "535d0fae404e4b2593ebdc3738a208b2"

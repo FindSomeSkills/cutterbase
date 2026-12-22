@@ -60,6 +60,8 @@
 |---|---|---|---|---|---|---|
 | 2026-12-23 | 计划冻结，未验证 | 待测 | 待测 | 仅允许Gate0手工验证；域名/产品代码/收款尚未启动 | 本文件与PLAN.md |  |
 | 2026-12-23 | Gate0手动试点页已构建并部署独立noindex预览 https://cutterbase-pilot.pages.dev/ | 未开始，待真实素材 | 未开始，待真实商户与询盘 | 只发布诚实说明页；购买入口保持关闭，不接域名、不收款；本地构建与预览回读通过 | README.md / npm run verify | 负责人 |
+| 2026-12-23 | 域名/邮件/预览生产准备 | 未开始 | 未开始 | Hostinger注册cutterbase.com，NS已委派Cloudflare，`cutterbase.com`和www已激活；`hello@cutterbase.com`已验证可转发，真实邮件已收到；由于收款资格未定，购买入口与API再次关闭 | Cloudflare zone、Email Routing规则、Waffo验证邮件 | 负责人 |
+| 2026-12-23 | Waffo仅沙盒测试，未提交生产审核 | 未开始 | 仍未开始；测试卡不算预付款 | 官方禁止Human-Delivered Services；$10人工重画属于人工服务，不能勾选合规声明提交。已做$10测试卡付款、验签paid、成功页，但无真实收入；商户sandbox商品已停用，生产模式保持disabled | Waffo account-reviews / prohibited-products，KV订单测试，README.md | 负责人 |
 
 ## 后续上线账本（通过两闸后才填）
 
