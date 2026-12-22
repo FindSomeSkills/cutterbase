@@ -103,3 +103,9 @@ T0 固定的公开 TDH（题目、描述、H1、canonical 全部存在 `t0/summa
 | `schedule-af8db195-9118-4456-ac77-c2ec7063e952` · Cutterbase 每日免费外链与分发一动作 | 10:20 | 先核 production config live 与公开页可索引；读外链 playbook、Reddit 规则、本项目台账；每天最多一个真实相关免费动作，发后回读公开状态与链接/nofollow/canonical，更新台账及 7/28 天 pending 日期 | 不买链/不付费/不群发/不伪造；只用已授权账号，不新注册；Reddit karma<200 禁任何 URL；配置不 live 或页面异常即停推广并记 blocker；不改站 |
 
 每次定时执行前仍先跑 `dsh-profile-doctor` 并读当前 `OPERATIONS-LOG.md`/`OPERATIONS-DAILY.md`，因为生产状态、权限和平台规则会变；本表是任务配置的记录，不替代每日真实回读。
+
+### 2026-12-23 ｜ happy-face.svg 上传后的生成反馈修复
+
+用户桌面的 `happy-face.svg` 是一个 stroke-only 线稿图标：有一个未闭合的 smile path、两个零长度 line 眼睛和一个 circle，共多个可见元素，不是一个闭合实心轮廓。生产复现：上传后系统本来正确拒绝，原文提示为 “This SVG contains more than one shape…”；但点击 “Generate free preview” 后该具体原因被通用提示 “Choose a sample or load a valid SVG outline first.” 覆盖，按钮也仍可点，导致用户以为按钮没反应。**几何没有崩溃，是错误状态被下一次点击丢掉的产品 bug；该文件本身不符合输入格式，仍不能生成 STL，也没有被静默当成圆形成功。**
+
+提交 `11d0018` 修复：无有效轮廓时禁用 Generate 并改成 “Fix the outline to generate”，保留并再次展示最近一次拒绝原因，把错误框滚到视区并聚焦；重新上传/选择有效轮廓会恢复按钮和预览。多元素拒绝文案补充 “one closed, filled outline” 及 line icon 转为 filled silhouette 的指引。新增回归检查覆盖真实形态的 happy-face 线稿：拒绝原因具体且点击/提交重试后不丢失、无效时不能生成、再上传有效多边形后恢复预览和购买按钮；此前新检查 5 项红，修复后全绿。`npm test`、`npm run verify` 全过；生产回测原文件得到上述明确提示且 `generateButton.disabled=true`，随后有效三角形可正常生成，无浏览器报错。最终 `check-live` 44/44，配置仍 live/available；证据在 `ops-evidence/2026-12-23/happy-face-bug/` 与 `t0-v3/`。
