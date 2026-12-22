@@ -62,4 +62,39 @@ for (const kind of ['heart','star','round']) {
 }
 assert.equal((await downloadSample({ request: new Request('https://cutterbase.com/api/sample?kind=my-upload') })).status, 400);
 assert.equal((await downloadSample({ request: new Request('https://cutterbase.com/api/sample?kind=heart&width=10') })).status, 422);
+
+// Multiple closed shapes become multiple cutter rings in one plate. Overall width covers the whole artwork.
+const twoSquares = [
+  [[0, 0], [20, 0], [20, 20], [0, 20]],
+  [[40, 0], [60, 0], [60, 20], [40, 20]],
+];
+const twoParts = buildCutterMesh(twoSquares, { width: 80, thickness: 1.2, height: 12 });
+assert.equal(twoParts.stats.parts, 2);
+assert.equal(twoParts.stats.watertight, true);
+assert.equal(twoParts.stats.boundaryEdges, 0);
+assert.equal(twoParts.stats.nonManifoldEdges, 0);
+assert.ok(Math.abs(twoParts.stats.width - 80) < 1e-9);
+assert.ok(Math.abs(twoParts.stats.height - (80 * 20 / 60)) < 1e-9);
+const twoPartsRead = inspectBinarySTL(meshToBinarySTL(twoParts));
+assert.equal(twoPartsRead.triangles, twoParts.stats.triangles);
+assert.ok(Math.abs(twoPartsRead.max[0] - twoPartsRead.min[0] - 80) < 1e-4);
+
+// Overlapping closed shapes are unioned before the wall offset, avoiding intersecting shells.
+const overlapping = [
+  [[0, 0], [60, 0], [60, 40], [0, 40]],
+  [[30, 10], [90, 10], [90, 50], [30, 50]],
+];
+const merged = buildCutterMesh(overlapping, { width: 80, thickness: 1.4, height: 12 });
+assert.equal(merged.stats.parts, 1);
+assert.equal(merged.stats.watertight, true);
+assert.ok(Math.abs(merged.stats.height - (80 * 50 / 90)) < 1e-9);
+
+// Nested contours are treated as a solid silhouette, so ordinary SVG counters do not become tiny extra rings.
+const outerSquare = [[0, 0], [100, 0], [100, 100], [0, 100]];
+const innerSquare = [[30, 30], [70, 30], [70, 70], [30, 70]];
+const filledSilhouette = buildCutterMesh([outerSquare, innerSquare], { width: 80, thickness: 1.2, height: 12 });
+const plainOuter = buildCutterMesh(outerSquare, { width: 80, thickness: 1.2, height: 12 });
+assert.equal(filledSilhouette.stats.parts, 1);
+assert.ok(Math.abs(filledSilhouette.stats.volumeMm3 - plainOuter.stats.volumeMm3) < 1e-6);
+console.log('Multi-contour checks passed: separate shapes -> separate rings in one STL, overlapping shapes union, nested counters fill for the solid silhouette.');
 console.log('Geometry checks passed: strict self-intersection, aspect/extreme-number rejection, quantized STL area, free sample STL downloads, range checks and monotonic material use.');

@@ -212,6 +212,24 @@ yes('No-JavaScript landing content is complete');
   // Dropping one SVG anywhere on the page uses the same parser without uploading it.
   await page.evaluate(() => { const dt = new DataTransfer(); dt.items.add(new File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" rx="8"/></svg>'], 'dropped.svg', { type: 'image/svg+xml' })); window.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); });
   await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('dropped.svg'));
+  // Several closed elements become separate rings in one STL; overlapping solids merge into one ring.
+  await page.locator('#svg-file').setInputFiles({ name: 'two-shapes.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="5" y="5" width="30" height="30"/><circle cx="75" cy="75" r="18"/></svg>') });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('two-shapes.svg') && document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  if (!(await page.locator('#result-summary').innerText()).includes('2 separate cutter shapes')) no('Multi-shape SVG preview', await page.locator('#result-summary').innerText());
+  if (!(await page.locator('#stat-size').innerText()).startsWith('80.0')) no('Multi-shape overall width', await page.locator('#stat-size').innerText());
+  if (!(await page.locator('#preview-svg path.cutter-shape').getAttribute('d'))) no('Multi-shape preview drawing', 'missing cutter path');
+  // A compound path with relative moves is split into absolute subpaths and accepted as two shapes.
+  await page.locator('#svg-file').setInputFiles({ name: 'compound.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M5 20 l30 -15 l0 30 z m60 0 l30 -15 l0 30 z"/></svg>') });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('compound.svg') && document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  if (!(await page.locator('#result-summary').innerText()).includes('2 separate cutter shapes')) no('Compound path subpaths', await page.locator('#result-summary').innerText());
+  // Numeric closure without Z is valid; separate line strokes are still not areas.
+  await page.locator('#svg-file').setInputFiles({ name: 'numeric-closure.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 L90 10 L90 90 L10 90 L10 10"/></svg>') });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('numeric-closure.svg') && document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  await page.locator('#svg-file').setInputFiles({ name: 'closed-polyline.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><polyline points="10,10 90,10 90,90 10,90 10,10"/></svg>') });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('closed-polyline.svg') && document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  await page.locator('#svg-file').setInputFiles({ name: 'overlap.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="5" y="5" width="50" height="50"/><rect x="30" y="20" width="50" height="50"/></svg>') });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent.includes('overlap.svg') && document.querySelector('#mesh-status')?.textContent === 'Watertight mesh');
+  if (!(await page.locator('#result-summary').innerText()).includes('The ring has 1 interior void')) no('Overlapping shapes must merge', await page.locator('#result-summary').innerText());
   // An open path must be refused rather than sold.
   await page.locator('#svg-file').setInputFiles({ name: 'open.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 L90 10 L90 90" fill="none" stroke="black"/></svg>') });
   await page.waitForFunction(() => document.querySelector('#mesh-status')?.textContent === 'Needs attention');
@@ -226,12 +244,15 @@ yes('No-JavaScript landing content is complete');
   await page.locator('#svg-file').setInputFiles({ name: 'almost-closed.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M10 10 H90 V90 H10 V10.4"/></svg>') });
   await page.waitForTimeout(250);
   if (!(await page.locator('#form-error').innerText()).includes('open')) no('Near-closed SVG refusal', await page.locator('#form-error').innerText());
+  await page.locator('#svg-file').setInputFiles({ name: 'circle-and-line.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><line x1="30" y1="30" x2="30" y2="30"/></svg>') });
+  await page.waitForFunction(() => document.querySelector('#source-name')?.textContent === 'No valid outline loaded');
+  if (!(await page.locator('#form-error').innerText()).includes('straight line')) no('Separate line strokes must not be silently dropped', await page.locator('#form-error').innerText());
   // Regression: a stroke-based, multi-element icon is refused with an explanation that survives a retry.
   const happyFaceIcon = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#2329D6"><title>Happy Face</title><path d="M7.3 14 C8.1 15.8 10 17 12 17 C14 17 15.9 15.8 16.7 14"/><line x1="9" y1="9" x2="9" y2="9"/><line x1="15" y1="9" x2="15" y2="9"/><circle cx="12" cy="12" r="10"/></svg>';
   await page.locator('#svg-file').setInputFiles({ name: 'happy-face.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(happyFaceIcon) });
   await page.waitForFunction(() => document.querySelector('#source-name')?.textContent === 'No valid outline loaded');
   const iconError = await page.locator('#form-error').innerText();
-  if (!iconError.includes('more than one shape') || !iconError.includes('filled silhouette')) no('Line-icon refusal explains required input', iconError);
+  if (!iconError.includes('open') || !iconError.includes('filled silhouette')) no('Line-icon refusal explains required input', iconError);
   if (!(await page.locator('#generate-button').isDisabled())) no('Invalid outline disables generate', 'button should not invite an impossible generation');
   if ((await page.locator('#generate-button').innerText()) !== 'Fix the outline to generate') no('Invalid outline changes generate label', await page.locator('#generate-button').innerText());
   const afterGenerateRetry = await page.locator('#maker-form').evaluate(form => {

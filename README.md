@@ -1,6 +1,6 @@
 # Cutterbase
 
-Live at https://cutterbase.com/. Cutterbase is a browser cookie cutter maker: one closed SVG outline goes in; a watertight cutter ring and binary STL in millimetres come out. The free preview runs in the browser. The finished STL is a one-time $10 Waffo purchase.
+Live at https://cutterbase.com/. Cutterbase is a browser cookie cutter maker: closed SVG outlines drawn as solid areas go in; one or more watertight cutter rings and a binary STL in millimetres come out. Overlapping outlines merge, separate shapes become separate cutter rings, and cut-out holes are not embossed. The free preview runs in the browser. The finished STL is a one-time $10 Waffo purchase.
 
 **External review:** after four rounds of challenge between 哥飞AI and 哥飞SEO, both final capability votes are YES for one $10 payment delivering the corresponding STL. Both still vote NO on recommending an unknown buyer immediately and NO on mature stable operations because a real-card, taxed, production-payment E2E and several post-launch operations remain unverified. Full transcript summary and dissent: [EXTERNAL-REVIEW-2026-12-23.md](EXTERNAL-REVIEW-2026-12-23.md).
 
@@ -47,7 +47,7 @@ After approval and receipt of the production API key:
 ## Source map
 
 - [src/lib/geometry.js](src/lib/geometry.js): input validation, mm scaling, inward offset, closed mesh, binary STL, STL readback and original samples.
-- [src/lib/svg-outline.js](src/lib/svg-outline.js): browser-only parser for one closed SVG outline. Preview files are not uploaded.
+- [src/lib/svg-outline.js](src/lib/svg-outline.js): browser-only parser for closed SVG outlines, including multiple shapes and compound paths. Preview files are not uploaded.
 - [src/lib/indexing.mjs](src/lib/indexing.mjs) and [src/lib/cutterbase-facts.mjs](src/lib/cutterbase-facts.mjs): the indexable URL allowlist, sitemap source, visible FAQ copy and homepage structured data.
 - [src/pages/maker.astro](src/pages/maker.astro): free browser preview, option controls, buy button.
 - [functions/api/checkout.js](functions/api/checkout.js): validates and stores the design, creates a Waffo hosted session.

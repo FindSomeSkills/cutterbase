@@ -5,7 +5,7 @@ import earcut from 'earcut';
 export const SCALE = 1000;
 export const LIMITS = {
   width: [20, 300], thickness: [0.8, 3], height: [5, 30], points: [3, 1600],
-  maxAspect: 12,
+  maxAspect: 12, totalPoints: 4000, contours: 48,
 };
 
 export class GeometryError extends Error {
@@ -153,14 +153,59 @@ function inwardOffset(contour, thickness) {
   return { outer: fromIntegerPath(path), holes: inner };
 }
 
-export function buildCutterMesh(inputOutline, options = {}) {
-  if (!Array.isArray(inputOutline)) throw new GeometryError('OUTLINE_MISSING', 'Choose an SVG outline or a sample shape first.');
-  const width = validateOption(options.width ?? 80, 'Finished width', LIMITS.width);
-  const thickness = validateOption(options.thickness ?? 1.2, 'Wall thickness', LIMITS.thickness);
-  const height = validateOption(options.height ?? 12, 'Height', LIMITS.height);
-  const raw = asClosedContour(inputOutline);
-  const scaled = normalizeToMillimetres(raw, width);
-  const xx = bounds(scaled);
+function readContours(inputOutline) {
+  if (!Array.isArray(inputOutline) || !inputOutline.length) throw new GeometryError('OUTLINE_MISSING', 'Choose an SVG outline or a sample shape first.');
+  const nested = Array.isArray(inputOutline[0]) && Array.isArray(inputOutline[0][0]);
+  const input = nested ? inputOutline : [inputOutline];
+  if (input.length > LIMITS.contours || !input.every(Array.isArray)) throw new GeometryError('OUTLINE_SHAPE', 'The design contains an invalid outline.');
+  const contours = input.map(asClosedContour);
+  const total = contours.reduce((sum, contour) => sum + contour.length, 0);
+  if (total > LIMITS.totalPoints) throw new GeometryError('OUTLINE_TOO_COMPLEX', `The design has more than ${LIMITS.totalPoints} points. Simplify the artwork or use fewer shapes.`);
+  return contours;
+}
+
+function normalizeContoursToMillimetres(contours, finishedWidth) {
+  if (contours.length === 1) return [normalizeToMillimetres(contours[0], finishedWidth)];
+  const b = bounds(contours.flat());
+  const scale = finishedWidth / b.width;
+  if (!Number.isFinite(scale) || scale <= 0) throw new GeometryError('OUTLINE_RANGE', 'The outline coordinates are too far apart to scale reliably. Use ordinary drawing units.');
+  const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2;
+  const scaled = contours.map(contour => contour.map(([x, y]) => [(x - cx) * scale, (y - cy) * scale]));
+  const s = bounds(scaled.flat());
+  if (![s.minX, s.minY, s.maxX, s.maxY, s.width, s.height].every(Number.isFinite)) throw new GeometryError('OUTLINE_RANGE', 'The outline could not be scaled to a finite cutter shape.');
+  if (s.height < 0.05) throw new GeometryError('TOO_SMALL', 'The outline is too flat at this finished width. Increase its height or redraw the shape.');
+  if (s.height / s.width > LIMITS.maxAspect) throw new GeometryError('OUTLINE_ASPECT', `The cutter would be too long and narrow. At ${finishedWidth} mm wide, its height must be under ${finishedWidth * LIMITS.maxAspect} mm.`);
+  return scaled;
+}
+
+function unionSolidContours(contours) {
+  const paths = contours.map(contour => {
+    assertSimplePolygon(contour);
+    const integerPath = toIntegerPath(contour);
+    if (ClipperLib.Clipper.Area(integerPath) < 0) integerPath.reverse();
+    return integerPath;
+  });
+  const clipper = new ClipperLib.Clipper();
+  clipper.AddPaths(paths, ClipperLib.PolyType.ptSubject, true);
+  const solution = [];
+  let ok = false;
+  try { ok = clipper.Execute(ClipperLib.ClipType.ctUnion, solution, ClipperLib.PolyFillType.pftNonZero, ClipperLib.PolyFillType.pftNonZero); }
+  catch (error) { console.error('Cutter contour union failed', { message: error?.message }); }
+  if (!ok) throw new GeometryError('GEOMETRY_FAILED', 'The separate shapes could not be combined into reliable cutters. Simplify the artwork and try again.');
+  const polygons = [];
+  for (let ring of solution || []) {
+    ring = ClipperLib.Clipper.CleanPolygon(ring, 2);
+    if (!ring || ring.length < 3) continue;
+    const area = ClipperLib.Clipper.Area(ring);
+    if (Math.abs(area) < 1) continue;
+    if (area < 0) throw new GeometryError('OUTLINE_HOLE', 'The shapes enclose a hole. This version fills shape counters only when they are separate outlines; remove shapes arranged in a closed loop or combine them before uploading.');
+    polygons.push(fromIntegerPath(ring));
+  }
+  if (!polygons.length) throw new GeometryError('TOO_SMALL', 'The artwork became empty after combining its shapes.');
+  return polygons;
+}
+
+function buildCutterPart(scaled, height, thickness) {
   // Validate the outer contour before offsetting.
   let outerClean, holes;
   try { ({ outer: outerClean, holes } = inwardOffset(scaled, thickness)); }
@@ -223,6 +268,45 @@ export function buildCutterMesh(inputOutline, options = {}) {
       width: b.width, height: b.height, depth: height, thickness, volumeMm3: Math.abs(volume6) / 6,
       triangles: faces.length, vertices: vertices.length, edges: report.edges, boundaryEdges: report.boundaries,
       nonManifoldEdges: report.nonManifold, watertight: report.watertight, inwardRings: holes.length,
+      parts: 1,
+    },
+  };
+}
+
+export function buildCutterMesh(inputOutline, options = {}) {
+  const width = validateOption(options.width ?? 80, 'Finished width', LIMITS.width);
+  const thickness = validateOption(options.thickness ?? 1.2, 'Wall thickness', LIMITS.thickness);
+  const height = validateOption(options.height ?? 12, 'Height', LIMITS.height);
+  const rawContours = readContours(inputOutline);
+  const scaledContours = normalizeContoursToMillimetres(rawContours, width);
+  if (scaledContours.length === 1) return buildCutterPart(scaledContours[0], height, thickness);
+
+  const solidContours = unionSolidContours(scaledContours);
+  const parts = solidContours.map(contour => {
+    try { return buildCutterPart(contour, height, thickness); }
+    catch (error) {
+      if (error instanceof GeometryError) throw new GeometryError(error.code, `${error.message} One of the ${solidContours.length} separate shapes could not be cut with these settings. Increase the finished width, reduce the wall thickness, or remove tiny shapes.`);
+      throw error;
+    }
+  });
+  const vertices = [], faces = [], rings = [];
+  let vertexOffset = 0;
+  for (const part of parts) {
+    rings.push(...part.rings);
+    for (const face of part.faces) faces.push(face.map(index => index + vertexOffset));
+    vertices.push(...part.vertices);
+    vertexOffset += part.vertices.length;
+  }
+  const report = validateMesh(vertices, faces);
+  const b = bounds(scaledContours.flat());
+  return {
+    vertices, faces, rings,
+    stats: {
+      width: b.width, height: b.height, depth: height, thickness,
+      volumeMm3: parts.reduce((sum, part) => sum + part.stats.volumeMm3, 0),
+      triangles: faces.length, vertices: vertices.length, edges: report.edges, boundaryEdges: report.boundaries,
+      nonManifoldEdges: report.nonManifold, watertight: report.watertight,
+      inwardRings: parts.reduce((sum, part) => sum + part.stats.inwardRings, 0), parts: parts.length,
     },
   };
 }

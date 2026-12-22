@@ -5,7 +5,7 @@ import { SITE } from './pilot.mjs';
 export const CUTTERBASE_FAQ = Object.freeze([
   {
     question: 'What SVG files work in Cutterbase?',
-    answer: 'Use one closed, non-self-crossing outline with no holes. The file can contain one supported shape: a path, polygon, rectangle, circle or ellipse. Cutterbase accepts a finished width of 20–300 mm, wall thickness of 0.8–3 mm and height of 5–30 mm. Open paths, multiple shapes and photos are refused rather than guessed.',
+    answer: 'Use one or more closed, non-self-crossing outlines drawn as solid areas. Paths, polygons, closed polylines, rectangles, circles and ellipses are supported. Cutterbase accepts an overall width of 20–300 mm, wall thickness of 0.8–3 mm and height of 5–30 mm. Separate shapes become separate cutter rings; overlapping shapes are merged, and cut-out holes or interior details are not embossed. Open paths, photos and separate line strokes are refused.',
   },
   {
     question: 'Does the free preview upload my drawing?',
@@ -76,10 +76,11 @@ export function homeStructuredData() {
         operatingSystem: 'Web browser',
         browserRequirements: 'JavaScript is required for the maker.',
         isAccessibleForFree: true,
-        description: 'A browser cookie cutter maker that turns one closed SVG outline into a watertight, millimetre-scale binary STL.',
+        description: 'A browser cookie cutter maker that turns closed SVG outlines into watertight, millimetre-scale binary STL cutters.',
         codeRepository: 'https://github.com/FindSomeSkills/cutterbase',
         featureList: [
-          'Converts one closed SVG outline without holes into a cookie cutter mesh',
+          'Converts one or more closed SVG outlines into cutter meshes',
+          'Merges overlapping shapes and puts separate cutter rings into one STL',
           'Sets finished width from 20 to 300 mm, wall thickness from 0.8 to 3 mm and height from 5 to 30 mm',
           'Checks that the generated triangle mesh is watertight',
           'Free browser preview; three original sample STLs can be downloaded free',
@@ -90,7 +91,7 @@ export function homeStructuredData() {
           price: '10.00',
           priceCurrency: 'USD',
           url: `${origin}/pricing/`,
-          description: 'One custom binary STL export for one outline and one set of settings. $10.00 USD before applicable tax, paid once through Waffo.',
+          description: 'One custom binary STL export for one uploaded SVG design and one set of settings. $10.00 USD before applicable tax, paid once through Waffo.',
         },
         publisher: { '@id': organization },
       },

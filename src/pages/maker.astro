@@ -7,7 +7,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
   <section class="maker-page container" aria-labelledby="maker-title">
     <p class="section-label">Cookie cutter maker</p>
     <h1 id="maker-title">Your outline, in <span class="hl">millimetres</span></h1>
-    <p class="maker-intro">Choose a sample or load one closed SVG outline. Adjust the width, wall thickness and height, then check the preview. The geometry runs in this browser.</p>
+    <p class="maker-intro">Choose a sample or load an SVG with one or more closed outlines. Adjust the overall width, wall thickness and height, then check the preview. The geometry runs in this browser.</p>
     <noscript><p class="form-error">The free preview needs JavaScript. Nothing was sent anywhere. Enable JavaScript for this page and reload to make a cutter.</p></noscript>
     <div class="maker-layout">
       <form id="maker-form" class="maker-controls" novalidate>
@@ -77,7 +77,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     <div class="maker-notes">
       <h2>What the checker looks at</h2>
       <p>The preview is built from the same code that produces your STL. A successful check means the mesh is closed, every edge joins two triangles consistently, and the dimensions are in millimetres. It is not a promise that every printer or material will produce a clean cut.</p>
-      <p>Use one closed outline without holes. Open paths, photographs, several separate shapes and SVG files that need tracing are refused rather than silently guessed. If you change any setting after paying, that is a new export.</p>
+      <p>Use closed outlines drawn as solid areas, not separate line strokes. Several separate shapes become separate cutter rings in one STL; overlapping shapes are merged. Cut-out holes and interior details are not embossed. Open paths, photographs and SVGs that need tracing are refused rather than silently guessed. If you change any setting after paying, that is a new export.</p>
       <p><a href="/pricing/">Pricing and refunds</a> · <a href="/terms/">Terms</a> · <a href="/privacy/">Privacy</a></p>
     </div>
   </section>
@@ -183,7 +183,11 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
       state.previewOk = true;
       setStatus('Watertight mesh');
       const source = state.source.charAt(0).toUpperCase() + state.source.slice(1);
-      summary.textContent = `${source}. The ring has ${mesh.rings.length - 1 || 'no'} interior ${mesh.rings.length - 1 === 1 ? 'void' : 'voids'}, and every edge joins two triangles.`;
+      const parts = mesh.stats.parts || 1;
+      const voids = mesh.stats.inwardRings;
+      summary.textContent = parts > 1
+        ? `${source}. ${parts} separate cutter shapes with ${voids} interior ${voids === 1 ? 'void' : 'voids'}, and every edge joins two triangles.`
+        : `${source}. The ring has ${voids || 'no'} interior ${voids === 1 ? 'void' : 'voids'}, and every edge joins two triangles.`;
       numberInput('stat-size').textContent = `${mesh.stats.width.toFixed(1)} × ${mesh.stats.height.toFixed(1)} mm`;
       numberInput('stat-wall').textContent = `${mesh.stats.thickness.toFixed(1)} mm`;
       numberInput('stat-height').textContent = `${mesh.stats.depth.toFixed(1)} mm`;
@@ -238,7 +242,7 @@ const description = 'Make a 3D-printable cookie cutter STL from one closed SVG o
     statsBox.hidden = true;
     output.classList.add('is-stale');
     setStatus('Needs attention');
-    const message = error instanceof OutlineError ? error.message : 'That SVG could not be read. Use one closed outline without scripts or embedded content.';
+    const message = error instanceof OutlineError ? error.message : 'That SVG could not be read. Use closed outlines without scripts or embedded content.';
     state.outlineProblem = message;
     generateButton.disabled = true;
     generateButton.textContent = 'Fix the outline to generate';

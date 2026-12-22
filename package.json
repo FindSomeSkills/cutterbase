@@ -15,7 +15,8 @@
   "dependencies": {
     "@waffo/pancake-ts": "0.30.0",
     "clipper-lib": "^6.4.2",
-    "earcut": "^3.3.0"
+    "earcut": "^3.3.0",
+    "svg-pathdata": "9.0.0"
   },
   "devDependencies": {
     "astro": "7.5.3",

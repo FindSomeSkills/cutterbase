@@ -1,7 +1,7 @@
 import { WaffoPancake } from '@waffo/pancake-ts';
 import { json, validIntent, allowRate, paymentMode, productFor, readLimitedText, TIMES } from '../_lib/payments.js';
 import { storeFor } from '../_lib/store.js';
-import { buildCutterMesh, GeometryError } from '../../src/lib/geometry.js';
+import { buildCutterMesh, GeometryError, LIMITS } from '../../src/lib/geometry.js';
 
 export async function onRequestPost({ request, env }) {
   const mode = paymentMode(env);
@@ -15,9 +15,14 @@ export async function onRequestPost({ request, env }) {
   const product = productFor(env, body?.product);
   if (!product) return json({ ok: false, error: 'Unknown product.' }, 400);
   const source = body?.design;
-  if (!source || !Array.isArray(source.outline) || source.outline.length > 1600) return json({ ok: false, error: 'Generate a valid preview before checkout.' }, 400);
+  if (!source || !Array.isArray(source.outline) || !source.outline.length) return json({ ok: false, error: 'Generate a valid preview before checkout.' }, 400);
   const options = { width: Number(source.width), thickness: Number(source.thickness), height: Number(source.height) };
-  if (source.outline.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > 1e7 || Math.abs(p[1]) > 1e7)) return json({ ok: false, error: 'The outline contains invalid coordinates.' }, 400);
+  const nested = Array.isArray(source.outline[0]) && Array.isArray(source.outline[0][0]);
+  const contours = nested ? source.outline : [source.outline];
+  const pointCount = contours.reduce((sum, contour) => sum + (Array.isArray(contour) ? contour.length : 1), 0);
+  if (!contours.length || contours.length > LIMITS.contours || pointCount > LIMITS.totalPoints) return json({ ok: false, error: 'The outline design is too large. Simplify it or use fewer shapes.' }, 413);
+  const points = contours.flat(1);
+  if (points.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[0]) > 1e7 || Math.abs(p[1]) > 1e7)) return json({ ok: false, error: 'The outline contains invalid coordinates.' }, 400);
   try { buildCutterMesh(source.outline, options); } catch (error) {
     if (error instanceof GeometryError) return json({ ok: false, error: error.message, code: error.code }, 422);
     console.error('Unexpected geometry failure during checkout validation', { message: error?.message });
@@ -26,7 +31,8 @@ export async function onRequestPost({ request, env }) {
 
   const intent = crypto.randomUUID();
   if (!validIntent(intent)) return json({ ok: false, error: 'Could not create an order reference.' }, 500);
-  const design = { outline: source.outline.map(p => [Number(p[0]), Number(p[1])]), ...options };
+  const cleanContours = contours.map(contour => contour.map(p => [Number(p[0]), Number(p[1])]));
+  const design = { outline: nested ? cleanContours : cleanContours[0], ...options };
   const store = storeFor(env);
   const record = {
     intentId: intent, status: 'pending', productKey: product.key, productName: product.productName,

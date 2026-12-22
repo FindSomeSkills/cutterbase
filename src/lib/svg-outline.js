@@ -1,14 +1,19 @@
-// Read one closed outline from a plain SVG. Runs only in the browser; nothing is uploaded.
+// Read closed outlines from a plain SVG. Runs only in the browser; nothing is uploaded.
+import { SVGPathData, encodeSVGPath } from 'svg-pathdata';
+
 const NS = 'http://www.w3.org/2000/svg';
-const GEOMETRY = new Set(['path', 'polygon', 'rect', 'circle', 'ellipse']);
+const GEOMETRY = new Set(['path', 'polygon', 'polyline', 'rect', 'circle', 'ellipse', 'line']);
 const UNSAFE_CONTAINERS = new Set(['defs', 'clipPath', 'mask', 'symbol', 'pattern', 'marker', 'script', 'style', 'image', 'use', 'foreignObject']);
 const ATTRIBUTES = {
   path: ['d', 'transform'],
   polygon: ['points', 'transform'],
+  polyline: ['points', 'transform'],
   rect: ['x', 'y', 'width', 'height', 'rx', 'ry', 'transform'],
   circle: ['cx', 'cy', 'r', 'transform'],
   ellipse: ['cx', 'cy', 'rx', 'ry', 'transform'],
+  line: ['x1', 'y1', 'x2', 'y2', 'transform'],
 };
+const MAX_TOTAL_POINTS = 4000;
 
 export class OutlineError extends Error {
   constructor(code, message) { super(message); this.name = 'OutlineError'; this.code = code; }
@@ -31,8 +36,17 @@ function safeCopy(source, target, svg) {
   }
 }
 
-function countSubpaths(d) {
-  return (String(d).match(/[Mm]/g) || []).length;
+function splitPathSubpaths(d) {
+  let parsed;
+  try { parsed = new SVGPathData(d).toAbs(); }
+  catch { throw new OutlineError('SVG_PATH_INVALID', 'The path data could not be read. Export a simpler plain SVG outline and try again.'); }
+  const groups = [];
+  for (const command of parsed.commands) {
+    if (command.type === SVGPathData.MOVE_TO) groups.push([]);
+    if (!groups.length) throw new OutlineError('SVG_PATH_INVALID', 'The path data must begin with a move command.');
+    groups.at(-1).push(command);
+  }
+  return groups.map(group => group.map(encodeSVGPath).join(''));
 }
 
 export function parseSvgOutline(svgText) {
@@ -54,36 +68,44 @@ export function parseSvgOutline(svgText) {
   safeCopy(root, live, live);
   document.body.appendChild(live);
   try {
-    const nodes = [...live.querySelectorAll('path,polygon,rect,circle,ellipse')];
-    if (!nodes.length) throw new OutlineError('SVG_NO_OUTLINE', 'No path, circle, ellipse, rectangle or polygon was found.');
-    if (nodes.length > 1) throw new OutlineError('SVG_MULTIPLE', 'This SVG contains more than one shape. Cutterbase needs one closed, filled outline. For a line icon, convert its strokes into one filled silhouette before uploading.');
-    const node = nodes[0];
-    const pathData = node.getAttribute('d') || '';
-    if (node.localName === 'path' && countSubpaths(pathData) !== 1) throw new OutlineError('SVG_MULTIPLE', 'This path contains more than one outline. Export one closed outline without holes or inner details.');
-    if (node.localName === 'path' && !/z\s*$/i.test(pathData.trim())) throw new OutlineError('SVG_OPEN', 'The path is open. In your design app, join the last point to the first and export the outline as a closed path. If you edit SVG text, make sure the path ends with Z.');
-    const total = node.getTotalLength();
-    if (!Number.isFinite(total) || total <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'The outline has no measurable length.');
-    const matrix = node.getCTM();
-    if (!matrix) throw new OutlineError('SVG_UNSUPPORTED', 'The SVG transform could not be read.');
-    const count = Math.min(1400, Math.max(64, Math.ceil(total / 0.6)));
-    const raw = [];
-    for (let i = 0; i < count; i++) {
-      const p = node.getPointAtLength(total * i / count);
-      const q = new DOMPoint(p.x, p.y).matrixTransform(matrix);
-      raw.push([q.x, q.y]);
+    const nodes = [...live.querySelectorAll('path,polygon,polyline,rect,circle,ellipse,line')];
+    if (!nodes.length) throw new OutlineError('SVG_NO_OUTLINE', 'No path, polygon, polyline, rectangle, circle or ellipse was found. Text, embedded images and symbols must be converted to plain outlines first.');
+    const contours = [];
+    function sampleNode(node) {
+      if (node.localName === 'line') throw new OutlineError('SVG_NOT_AREA', 'This SVG includes a straight line with no enclosed area. Cutterbase needs closed outlines, not separate line strokes. Convert the artwork into a filled silhouette before uploading.');
+      const total = node.getTotalLength();
+      if (!Number.isFinite(total) || total <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'An outline has no measurable length. Remove empty shapes or export a closed filled silhouette.');
+      const matrix = node.getCTM();
+      if (!matrix) throw new OutlineError('SVG_UNSUPPORTED', 'The SVG transform could not be read.');
+      const count = Math.min(1400, Math.max(64, Math.ceil(total / 0.6)));
+      const raw = [];
+      for (let i = 0; i < count; i++) {
+        const p = node.getPointAtLength(total * i / count);
+        const q = new DOMPoint(p.x, p.y).matrixTransform(matrix);
+        raw.push([q.x, q.y]);
+      }
+      // A closed outline returns to its first point. Accept numeric closure as well as Z,
+      // but never a visible gap that would silently turn an open drawing into a cutter.
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [x, y] of raw) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+      if (!Number.isFinite(minX + minY + maxX + maxY) || maxX - minX <= 0 || maxY - minY <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'An outline has no visible width and height. Remove empty shapes and convert line strokes to filled shapes.');
+      const first = raw[0];
+      const last = node.getPointAtLength(total);
+      const end = new DOMPoint(last.x, last.y).matrixTransform(matrix);
+      const diagonal = Math.hypot(maxX - minX, maxY - minY);
+      if (Math.hypot(end.x - first[0], end.y - first[1]) > Math.max(diagonal * 1e-5, 1e-5)) throw new OutlineError('SVG_OPEN', 'This outline is open. Cutterbase needs closed, filled outlines: join the last point to the first and export a closed path. For a line icon, first convert its strokes into one filled silhouette or shapes.');
+      contours.push(raw);
     }
-    // A closed path returns to its first sample. Allow only floating-point noise,
-    // never a visible gap that would silently turn an open drawing into a cutter.
-    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    for (const [x, y] of raw) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
-    if (!Number.isFinite(minX + minY + maxX + maxY) || maxX - minX <= 0 || maxY - minY <= 0) throw new OutlineError('SVG_EMPTY_PATH', 'The outline has no visible width and height.');
-    const first = raw[0];
-    const last = node.getPointAtLength(total);
-    const end = new DOMPoint(last.x, last.y).matrixTransform(matrix);
-    const diagonal = Math.hypot(maxX - minX, maxY - minY);
-    if (Math.hypot(end.x - first[0], end.y - first[1]) > Math.max(diagonal * 1e-5, 1e-5)) throw new OutlineError('SVG_OPEN', 'The outline is open. Close the path so it can become a cutter wall.');
-    if (raw.length > 1600) throw new OutlineError('SVG_TOO_COMPLEX', 'This outline has too many sampled points. Use a simpler drawing.');
-    return raw;
+    for (const node of nodes) {
+      if (node.localName === 'path') {
+        const original = node.getAttribute('d') || '';
+        const subpaths = splitPathSubpaths(original);
+        for (const subpath of subpaths) { node.setAttribute('d', subpath); sampleNode(node); }
+      } else sampleNode(node);
+    }
+    if (!contours.length) throw new OutlineError('SVG_EMPTY_PATH', 'No closed outline was found. Remove empty shapes and try again.');
+    if (contours.reduce((sum, contour) => sum + contour.length, 0) > MAX_TOTAL_POINTS) throw new OutlineError('SVG_TOO_COMPLEX', 'The SVG contains too many outlines or too much detail. Simplify it or remove tiny shapes and try again.');
+    return contours.length === 1 ? contours[0] : contours;
   } finally {
     live.remove();
   }

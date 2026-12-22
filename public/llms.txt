@@ -1,13 +1,13 @@
 # Cutterbase
 
-> Cutterbase is a browser cookie cutter maker. It turns one closed SVG outline into a watertight cookie cutter mesh and exports a binary STL in millimetres. A free preview runs in the browser; a custom STL export costs $10.00 USD before tax, paid once through Waffo.
+> Cutterbase is a browser cookie cutter maker. It turns closed SVG outlines drawn as solid areas into watertight cookie cutter meshes and exports a binary STL in millimetres. A free preview runs in the browser; a custom STL export costs $10.00 USD before tax, paid once through Waffo.
 
 Canonical site: https://cutterbase.com/
 Facts reviewed: 2026-12-23
 
 ## Core pages
 
-- [Cookie cutter maker](https://cutterbase.com/maker/): load one closed SVG outline, set finished width, wall thickness and height, preview the mesh, then export from a paid order.
+- [Cookie cutter maker](https://cutterbase.com/maker/): load one or more closed SVG outlines, set overall width, wall thickness and height, preview the mesh, then export from a paid order.
 - [Pricing](https://cutterbase.com/pricing/): free browser preview and three free original sample STLs; $10.00 USD before applicable tax for one custom binary STL export. No subscription.
 - [Contact](https://cutterbase.com/contact/): support email hello@cutterbase.com.
 - [Terms](https://cutterbase.com/terms/): purchase, licence, refunds and printing limits.
@@ -15,10 +15,10 @@ Facts reviewed: 2026-12-23
 
 ## Product facts
 
-- Input: one closed, non-self-crossing SVG outline with no holes, containing one path, polygon, rectangle, circle or ellipse. No photo or bitmap tracing; PNG and JPG are not accepted as input.
+- Input: one or more closed, non-self-crossing SVG outlines drawn as solid areas. Supported elements are paths (including multiple closed subpaths), polygons, closed polylines, rectangles, circles and ellipses. Separate shapes become separate cutter rings in one STL; overlapping shapes are merged. Cut-out holes and interior detail strokes are not embossed. No photo, bitmap or separate-line-stroke tracing; PNG and JPG are not accepted as input.
 - Controls: finished width 20–300 mm, wall thickness 0.8–3 mm, height 5–30 mm. Extreme aspect ratios, outlines that collapse when the wall is offset, open paths and self-intersections are refused.
 - Output: a binary STL in millimetres, generated from the same geometry as the preview. The mesh check requires every edge to join two triangles consistently.
 - Free tier: unlimited browser previews, plus free STL downloads of the original heart, star and round samples at the chosen settings. Uploaded custom outlines need the paid export.
-- Paid export: $10.00 USD before tax, once, for one outline and one set of settings. Waffo is the merchant of record and shows any applicable tax at checkout. Only Waffo's signed payment confirmation marks an order paid. The download stays available for 30 days.
+- Paid export: $10.00 USD before tax, once, for one uploaded SVG design and one set of settings. Waffo is the merchant of record and shows any applicable tax at checkout. Only Waffo's signed payment confirmation marks an order paid. The download stays available for 30 days.
 - After payment: Cutterbase regenerates the STL from the stored design snapshot. A refund or chargeback revokes access.
 - Scope: the checker verifies geometry, not print quality, food safety or a successful cut with every printer, filament or recipe. No physical cutter is shipped and no manual redraw service is offered.
