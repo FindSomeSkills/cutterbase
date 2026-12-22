@@ -8,3 +8,4 @@ shot.png
 !.env.example
 .wrangler/
 .dev.vars*
+ops-evidence/

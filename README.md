@@ -4,6 +4,8 @@ Live at https://cutterbase.com/. Cutterbase is a browser cookie cutter maker: on
 
 **External review:** after four rounds of challenge between 哥飞AI and 哥飞SEO, both final capability votes are YES for one $10 payment delivering the corresponding STL. Both still vote NO on recommending an unknown buyer immediately and NO on mature stable operations because a real-card, taxed, production-payment E2E and several post-launch operations remain unverified. Full transcript summary and dissent: [EXTERNAL-REVIEW-2026-12-23.md](EXTERNAL-REVIEW-2026-12-23.md).
 
+**Operating records (2026-12-23):** [OPERATIONS-LOG.md](OPERATIONS-LOG.md) is the current T0/D14/D28 baseline and indexation/GSC/Bing ledger. [GEO-BASELINE-2026-12-23.md](GEO-BASELINE-2026-12-23.md) records the logged-out and signed-in ChatGPT questions, sources and limits. The earlier handoff is a historical snapshot of the pre-indexing state.
+
 ## Visual direction
 
 The owner asked for the look, glow and background of OCREF, recoloured for cookie cutting. The current theme uses warm strawberry and baked-caramel radial background glows, a jam-red to toasted-caramel gradient for primary actions and highlighted words, heavy dark sans headings, rounded white panels, tinted soft shadows and floating badges. The homepage uses a two-column studio: copy and calls to action on the left, a real generated heart cutter preview on the right, followed by heart/star/round samples in strawberry, vanilla and pistachio tints. Dark mode is a deeper cocoa/berry version of the same system. Earlier plain-serif and manual-service visual directions are withdrawn.
@@ -11,6 +13,7 @@ The owner asked for the look, glow and background of OCREF, recoloured for cooki
 ## Current status (2026-12-23, UTC early morning)
 
 - **Domain and mail:** `cutterbase.com` is registered at Hostinger to 2027-12-23 and delegated to Cloudflare. Apex and `www` are active; `www` and HTTP redirect to HTTPS apex. `hello@cutterbase.com` is a monitored forwarding inbox to the owner's verified address. Waffo's test verification email reached it; Cloudflare email obfuscation is off and the real mailto is in page HTML.
+- **Indexing opened (T0 2026-12-23 06:22 CST):** six public canonical pages are indexable; `/success/` and the error page stay noindex. `robots.txt` allows crawling and declares `sitemap.xml` with six URLs. Google Search Console and Bing Webmaster Tools are verified; both sitemaps read successfully and discovered six URLs. Google URL Inspection's live tests on `/`, `/maker/` and `/pricing/` say they may be indexed, but the cached index status is not yet indexed and three Request Indexing attempts returned a temporary UI error. Bing URL Submission accepted three URLs; indexed/ranked counts are not claimed. See [OPERATIONS-LOG.md](OPERATIONS-LOG.md) for the timestamped readback.
 - **Working software:** `/maker/` has three original samples and accepts a local closed SVG file, drag-and-drop or pasted SVG. It reports dimensions, wall, height, triangle count and watertightness. Open, near-closed, self-crossing and collapsed outlines are refused. Each original sample can be downloaded as a real STL at the current settings for free slicer/printer testing; uploaded custom outlines need the paid export. Free samples are generated only from a fixed three-item allowlist.
 - **Pricing:** `/pricing/`, `/terms/`, `/privacy/`, `/contact/` and `/success/` are live. $0 preview plus free original sample STLs; $10 once per custom export. No account, credit, manual drawing offer, subscription or renewal. Checkout is hosted by Waffo Pancake as merchant of record.
 - **Tax and purchase guard:** product price is $10 USD before tax. Signed payment matching verifies the $10 taxable subtotal plus returned tax equals actual charged amount (and cross-checks listPrice when present). Original sample shapes never enable the paid button; only a valid custom SVG preview offers the $10 checkout.
@@ -45,6 +48,7 @@ After approval and receipt of the production API key:
 
 - [src/lib/geometry.js](src/lib/geometry.js): input validation, mm scaling, inward offset, closed mesh, binary STL, STL readback and original samples.
 - [src/lib/svg-outline.js](src/lib/svg-outline.js): browser-only parser for one closed SVG outline. Preview files are not uploaded.
+- [src/lib/indexing.mjs](src/lib/indexing.mjs) and [src/lib/cutterbase-facts.mjs](src/lib/cutterbase-facts.mjs): the indexable URL allowlist, sitemap source, visible FAQ copy and homepage structured data.
 - [src/pages/maker.astro](src/pages/maker.astro): free browser preview, option controls, buy button.
 - [functions/api/checkout.js](functions/api/checkout.js): validates and stores the design, creates a Waffo hosted session.
 - [functions/api/webhook/waffo.js](functions/api/webhook/waffo.js): verifies signed events, validates product/amount/store/env, idempotent paid/refund state.
@@ -52,6 +56,7 @@ After approval and receipt of the production API key:
 - [wrangler.toml](wrangler.toml): Pages project, D1 `DB`, KV `RATE_LIMITS`, non-secret runtime IDs. Current mode is approved live `prod`.
 - [functions/_lib/store.js](functions/_lib/store.js): D1 transaction boundary for pending records, conditional payment grant, terminal refund/chargeback revocation, order mapping and design expiry.
 - [VALIDATION.md](VALIDATION.md): evidence ledger. [PLAN.md](PLAN.md) and [BRAND-DOMAIN.md](BRAND-DOMAIN.md) retain earlier planning; the owner’s 2026-12-23 direction and this README supersede the manual-pilot sections.
+- [scripts/check-live.mjs](scripts/check-live.mjs): production cache-busted metadata/robots/sitemap/payment-config readback and live screenshots. [scripts/geo-baseline.mjs](scripts/geo-baseline.mjs): separate guest and signed-in ChatGPT baseline collector.
 
 ## Local checks
 
@@ -62,6 +67,6 @@ npm test
 npm run verify
 ```
 
-`npm test` runs geometry checks plus real SQLite tests executing the same D1 schema and conditional statements. Payment tests cover concurrent rival orders for one intent, refund-versus-payment races, out-of-order refunds, environment switches, chargebacks, TTL reset, strict money and STL delivery. `npm run verify` builds eight static pages, audits noindex and software-only wording, renders 21 responsive combinations, tests light/dark/no-JS, and drives the maker in Chromium: generated feedback, sample/error state, drag-and-drop, near-closed refusal, free sample links, clipboard contact and gateway-error recovery. Screenshots are saved under `.check/`.
+`npm test` runs geometry checks plus real SQLite tests executing the same D1 schema and conditional statements. Payment tests cover concurrent rival orders for one intent, refund-versus-payment races, out-of-order refunds, environment switches, chargebacks, TTL reset, strict money and STL delivery. `npm run verify` builds eight static pages, audits the public robots allowlist and private noindex rules, checks robots/sitemap/header consistency, verifies visible FAQ copy against JSON-LD and the $10 offer, renders 21 responsive combinations, tests light/dark/no-JS, and drives the maker in Chromium: generated feedback, sample/error state, drag-and-drop, near-closed refusal, free sample links, clipboard contact and gateway-error recovery. Screenshots are saved under `.check/`. `node scripts/check-live.mjs <output-dir>` repeats the public production readback with cache-busters.
 
 Secrets live only in the owner's `.dsh` credential files and encrypted Pages secrets; they are never placed in this repository, client bundles, logs or messages.
