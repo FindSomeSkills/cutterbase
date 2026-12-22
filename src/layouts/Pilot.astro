@@ -1,0 +1,98 @@
+---
+import { SITE, ORDERING_OPEN } from '../lib/pilot.mjs';
+import '../styles/pilot.css';
+
+const { title, description, path = '/' } = Astro.props;
+const canonical = SITE.origin + (path === '/' ? '/' : path.endsWith('/') ? path : path + '/');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f3eee3" />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <script is:inline>
+      (() => {
+        try {
+          const requested = new URLSearchParams(location.search).get('theme');
+          const pref = requested === 'dark' || requested === 'light' ? requested : (localStorage.getItem('cutterbase-theme') || 'light');
+          const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+          const actual = pref === 'dark' || (pref === 'system' && dark) ? 'dark' : 'light';
+          document.documentElement.dataset.theme = actual;
+          document.documentElement.dataset.themePref = pref;
+        } catch {
+          document.documentElement.dataset.theme = 'light';
+          document.documentElement.dataset.themePref = 'light';
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container header-row">
+        <a class="brand" href="/" aria-label="Cutterbase home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span>Cutterbase</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="/#pilot">Pilot</a>
+          <a href="/#how">How it works</a>
+          <a href="/contact/">Contact</a>
+        </nav>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch colour theme" hidden>Light</button>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true"><span></span></span><span>Cutterbase</span></a>
+          <p class="footer-note">A workbench for cookie cutter orders. Starting as a manual pilot, one file at a time.</p>
+        </div>
+        <div class="footer-links">
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Pilot terms</a>
+          <a href="/contact/">Contact</a>
+        </div>
+      </div>
+      <div class="container footer-bottom">
+        {ORDERING_OPEN ? <p>Manual pilot in progress. The browser workbench is not open yet.</p> : <p>Pre-launch pilot. The browser workbench is not open yet, and this site is not accepting payments.</p>}
+        <p>© 2026 Cutterbase</p>
+      </div>
+    </footer>
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById('theme-toggle');
+        if (!btn) return;
+        btn.hidden = false;
+        const labels = { light: 'Light', dark: 'Dark', system: 'System' };
+        const show = () => { btn.textContent = labels[document.documentElement.dataset.themePref] || 'Light'; };
+        show();
+        btn.addEventListener('click', () => {
+          const order = ['light', 'dark', 'system'];
+          const cur = document.documentElement.dataset.themePref || 'light';
+          const pref = order[(order.indexOf(cur) + 1) % order.length];
+          const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.dataset.themePref = pref;
+          document.documentElement.dataset.theme = pref === 'dark' || (pref === 'system' && dark) ? 'dark' : 'light';
+          try { localStorage.setItem('cutterbase-theme', pref); } catch {}
+          show();
+        });
+      })();
+    </script>
+  </body>
+</html>

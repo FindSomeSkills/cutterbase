@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+shot.png
+.check/
+.env
+.env.*
+!.env.example

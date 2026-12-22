@@ -1,0 +1,33 @@
+---
+import Pilot from '../layouts/Pilot.astro';
+import { SITE } from '../lib/pilot.mjs';
+---
+<Pilot title="Manual pilot terms | Cutterbase" description="The terms for Cutterbase's manual pilot files: scope, price, refunds, your artwork rights and the limits of a test STL." path="/terms/">
+  <article class="legal container">
+    <p class="eyebrow">Terms for the manual pilot</p>
+    <h1>A test file, made with care</h1>
+    <p class="updated">Last updated: 23 December 2026</p>
+    <div class="notice"><strong>The short version.</strong> This is a pre-launch manual service, not an automated modelling product. I redraw one design by hand. You receive a digital test cutter STL, not a physical cutter. If I cannot produce a usable file, you do not pay for it.</div>
+    <h2>Before an order exists</h2>
+    <p>This site describes a manual pilot. Sending a question or asking me to review a design does not create a paid contract. I first check whether the artwork and job are a fit. There is no charge for checking. If I accept, I will confirm what will be prepared, the size, the price and an estimated delivery window with you before you pay.</p>
+    <h2>The $10 manual pilot</h2>
+    <p>The displayed pilot price is $10 for one design, one agreed size and a test cutter STL. Scope and delivery details in our conversation form part of the order. The $10 service is delivered by hand and is separate from any future software subscription. A larger job, extra sizes, matching stamps or other files need a separate confirmed scope; do not assume they are included in $10.</p>
+    <h2>The $12 founding seller credit</h2>
+    <p>The $12 credit is a refundable reservation toward the first paid Cutterbase plan when it becomes available. It is not a subscription, it does not start recurring billing, and it does not buy immediate access to the browser workbench, which is not open yet. You may ask for the unused credit to be refunded at any time. If no qualifying plan opens, it will be refunded. The reservation fee is separate from the $10 manual file service.</p>
+    <h2>What you receive</h2>
+    <p>You receive a digital cutter file in STL format for a test on your own equipment. No physical cutter or printed object is posted. A digital design can be copied easily; it is for your own use in making and selling the physical cookie cutters you have been authorised to produce. Do not resell the STL or the outlining service itself as a template pack without a separate written licence from me.</p>
+    <h2>Your artwork stays yours</h2>
+    <p>You keep whatever rights you have in the artwork you send. You give me a limited permission to view, copy, redraw and convert that artwork only as needed to prepare, check and deliver the pilot file and handle related support. I will not publish your design, sell it or use it to promote Cutterbase unless you separately agree in writing. You confirm that you own or are licensed to use the artwork for this job. I do not accept cartoon, film, sports, team, brand or other third-party protected designs without permission, and I may refuse any request I cannot safely handle.</p>
+    <h2>Test file, not a print guarantee</h2>
+    <p>I work carefully and tell you if I cannot achieve a usable outline. A valid digital file still depends on your printer, nozzle, material, slicer settings, cooling and technique. I do not guarantee that a file will print without failure or produce a particular finish. You inspect the dimensions, outline and file before printing. Any food-contact or material-safety decision belongs with you and your equipment or material supplier; this is not a certification of food contact suitability.</p>
+    <h2>Changes, corrections and refunds</h2>
+    <p>If I cannot make a usable file for the agreed design, I will not charge you, or will refund the $10 if already paid. You may cancel for a full refund before I deliver the file. After delivery the file is digital and generally final, but if the delivered outline is materially different from what we confirmed, tell me and I will correct what I can. If I cannot fix that issue, I will refund the pilot price. Refunds go back through the same payment method. Nothing here limits rights you have under applicable consumer law.</p>
+    <h2>Be fair with submissions</h2>
+    <p>Do not send malicious files, credentials, other people’s private information or designs you are not allowed to use. Do not resell access to the manual pilot or claim that Cutterbase or its founder certified, endorsed or approved your product. I may decline or stop a job that asks me to reproduce protected artwork, facilitate unsafe use or break the law.</p>
+    <h2>What is not yet part of the service</h2>
+    <p>The browser workbench, automatic photo tracing, multi-size batch generation, cutter-and-stamp sets, 3MF export, accounts and order archive are future plans, not the current manual service. A description on this site describes where Cutterbase intends to go; only the order scope confirmed in writing is promised. This pilot is an independent small-business service and is not affiliated with any printer, marketplace or other tool brand.</p>
+    <h2>Changes and contact</h2>
+    <p>The date at the top shows when these pilot terms were written. I will publish the confirmed contact route here before orders open. If a paid service or public checkout is added, its terms, privacy notice and delivery information will be updated to match.</p>
+    {SITE.contactEmail && <div class="contact-box"><h2>Questions about a pilot order</h2><p><a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a></p></div>}
+  </article>
+</Pilot>

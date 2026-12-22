@@ -1,0 +1,36 @@
+---
+import Pilot from '../layouts/Pilot.astro';
+import { SITE } from '../lib/pilot.mjs';
+---
+<Pilot title="Privacy | Cutterbase" description="What the Cutterbase manual pilot does with the messages, artwork and payment details you share, and what it will never do." path="/privacy/">
+  <article class="legal container">
+    <p class="eyebrow">Plain-language privacy notice</p>
+    <h1>Your artwork is for your order</h1>
+    <p class="updated">Last updated: 23 December 2026</p>
+    <div class="notice"><strong>The short version.</strong> This is a manual pilot. I use the details you send only to answer you, prepare your file and keep the records needed to run the pilot. I do not sell your data, publish your designs, or use them to train AI models.</div>
+    <h2>What this notice covers</h2>
+    <p>Cutterbase is a pre-launch project. This notice applies to this information site and to a manual pilot in which I prepare a test cutter file from artwork you send by message or email. The browser workbench is not open yet. If a future version adds accounts, uploads or analytics, this notice will be updated before those features are used.</p>
+    <h2>What I receive</h2>
+    <ul>
+      <li><strong>You contact me:</strong> your email address, name or business name, the message you write, and any contact preference you share.</li>
+      <li><strong>You request a file:</strong> the drawing, logo, lettering or other artwork you choose to send, the size and job details, and any later corrections or approval messages.</li>
+      <li><strong>You pay for a pilot or reserve a credit:</strong> the payment platform processes your card or wallet details. I receive the status, amount, time and a limited transaction reference; I do not receive your full card number.</li>
+      <li><strong>Basic technical records:</strong> the site host may keep ordinary server logs such as your internet address, browser type and request time for security and reliability. This is separate from the content of an order.</li>
+    </ul>
+    <p>Please do not send identity documents, passwords, payment credentials, private medical details or artwork you do not have permission to use. No website upload is currently offered: keep any sensitive submissions to the contact route I confirm with you.</p>
+    <h2>How I use it</h2>
+    <p>I use these details to decide whether I can take the job, prepare and check the outline, send you a file, answer questions, handle a refund or complaint, and maintain the minimal business records required by law. I rely on steps you ask me to take before a contract, performance of our agreed job, my legitimate interest in keeping the pilot secure and records accurate, and compliance with legal obligations where applicable.</p>
+    <h2>Who may handle it</h2>
+    <p>I share only what is needed with service providers that host the site or inbox, deliver messages or process payments. They act under their own terms and privacy promises. I do not sell personal data, share it for advertising, or add advertising pixels, session replay or third-party analytics to this pilot without first changing this notice.</p>
+    <p>Payment is self-hosted through a third-party checkout, not a shop running on this static site. Its own receipt and privacy terms apply to payment information. No card details are sent to the static pages here.</p>
+    <h2>How long it stays</h2>
+    <p>I keep your order messages and files only as long as reasonably needed to prepare and deliver the pilot, respond to a problem, keep accounting records and meet legal obligations. I may delete a rejected brief or working copy sooner. You can ask for deletion; where you agree, I will remove copies I control that are not required for recordkeeping or a legal claim.</p>
+    <h2>Your choices</h2>
+    <p>You can ask what pilot records I hold about you, request a correction, request deletion, or withdraw permission for further use of your artwork. These rights may have limits where a record must be kept. Use the contact route shown at the bottom of this page once it is open. Withdrawing consent does not affect processing already done.</p>
+    <h2>Children and sensitive data</h2>
+    <p>The pilot is meant for people running or preparing work for a seller business. It is not directed at children. Do not send information about a child beyond what is already part of an artwork you have permission to use.</p>
+    <h2>Future changes</h2>
+    <p>The date at the top shows when this notice was written. Before adding payment on this site, user accounts, analytics or a self-serve upload, I will update this notice to match what the feature really does and the provider that runs it.</p>
+    {SITE.contactEmail && <div class="contact-box"><h2>Questions about privacy</h2><p><a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a></p></div>}
+  </article>
+</Pilot>
