@@ -48,6 +48,7 @@ After approval and receipt of the production API key:
 
 - [src/lib/geometry.js](src/lib/geometry.js): input validation, mm scaling, inward offset, closed mesh, binary STL, STL readback and original samples.
 - [src/lib/svg-outline.js](src/lib/svg-outline.js): browser-only parser for closed SVG outlines, including multiple shapes and compound paths. Preview files are not uploaded.
+- [SVG-INPUT-GUIDE.md](SVG-INPUT-GUIDE.md): accepted SVG elements, closure rules, how overlaps and nested contours are treated, and what to change for common validation errors.
 - [src/lib/indexing.mjs](src/lib/indexing.mjs) and [src/lib/cutterbase-facts.mjs](src/lib/cutterbase-facts.mjs): the indexable URL allowlist, sitemap source, visible FAQ copy and homepage structured data.
 - [src/pages/maker.astro](src/pages/maker.astro): free browser preview, option controls, buy button.
 - [functions/api/checkout.js](functions/api/checkout.js): validates and stores the design, creates a Waffo hosted session.
